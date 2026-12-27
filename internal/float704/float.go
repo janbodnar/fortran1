@@ -131,3 +131,18 @@ func RealPower(base, exponent float64) (float64, error) {
 	}
 	return checked(word().SetFloat64(result))
 }
+
+// Remainder evaluates a remainder with a quotient truncated toward zero.
+func Remainder(dividend, divisor float64) (float64, error) {
+	if divisor == 0 {
+		return 0, errDivide
+	}
+	return checked(word().SetFloat64(math.Mod(dividend, divisor)))
+}
+
+func SquareRoot(value float64) (float64, error) {
+	if value < 0 {
+		return 0, errors.New("square root of a negative value")
+	}
+	return checked(word().Sqrt(word().SetFloat64(value)))
+}

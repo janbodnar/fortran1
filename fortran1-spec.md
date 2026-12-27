@@ -266,11 +266,15 @@ using the same FORMAT see the replacement text for the rest of that run.
 
 ## 7. Functions and small runtime
 
-Resolve names using declaration context and IBM’s naming restrictions,
-including collisions with variables. Check argument count, each argument
-mode and result mode before evaluation. Keep mode conversion explicit.
-The table is the working transcription for Batch 1. Check digit zero and
-one against the scan. Each extrema argument has the same mode.
+Function names have four to seven alphanumeric characters, begin with a
+letter and end in F. A leading X marks a fixed-point result, while other
+initial letters mark floating-point results. Subscripted variable names
+of four or more characters cannot end in F. A global scalar or array name
+cannot equal the name of a function defined or called in the program with
+the terminal F removed. Resolve and check signatures before execution.
+The original table uses digits `0` and `1` for the fixed and floating
+arguments of extrema, respectively. All extrema arguments have the same
+mode. [Manual, names and signatures](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=14)
 
 | Name | Arguments | Result | Operation |
 | --- | --- | --- | --- |
@@ -289,9 +293,11 @@ one against the scan. Each extrema argument has the same mode.
 | XMIN0F | 2+ fixed | fixed | Minimum |
 | XMIN1F | 2+ floating | fixed | Minimum |
 
-Implement these 14. Check remainder using a quotient truncated toward zero,
-including negative operands. Test extrema with two and several arguments,
-and verify conversion to the result mode. [Manual, built-ins](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=15)
+Remainder uses a quotient truncated toward zero and retains the sign of
+the dividend when nonzero. Extrema choose the input value first and then
+convert it to the result mode. Floating-to-fixed results truncate toward
+zero and are checked against the signed 15-bit magnitude range.
+[Manual, built-ins and remainder](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=15)
 
 | Additional name | Arguments | Result | Operation |
 | --- | --- | --- | --- |
@@ -300,17 +306,26 @@ and verify conversion to the result mode. [Manual, built-ins](https://archive.co
 | SIGNF | 2 floating | floating | Magnitude of first with sign of second |
 | XSIGNF | 2 fixed | fixed | Magnitude of first with sign of second |
 
-Include the four addenda entries and statement functions in Batch 9 on
-the release-document evidence recorded in CONFORMANCE.md. Check individual
-semantics against surviving executable evidence where available. For statement functions, check placement before executable code,
-distinct scalar dummy arguments, current values of free variables, restrictions
-on subscripts in the body and references to earlier definitions. Test a
-subscripted actual argument separately. [Addenda II–III](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf)
+Define statement functions before the first executable statement. DIMENSION
+and FORMAT may precede the definitions under Addendum II. The left side
+lists distinct scalar dummy names, and the right side is an expression
+without subscripted variables. Dummies follow ordinary variable mode rules
+and have call-local scope. Other names in the body refer to current
+program variables. An actual argument may itself be an expression with
+subscripted variables. A definition can call system functions and earlier
+definitions. Evaluate actual arguments in the caller, then evaluate the
+body with its own dummy values and convert the result to the mode
+specified by the function name. [IBM Addendum II](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=1)
+· [April primer example](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Intro-Section_II.pdf#page=14)
 
-Provide Go implementations of individual master-tape routines only when a
-selected example requires them. Record the routine’s dated provenance,
-spelling, modes, domain, expected precision and failure behavior. A name in
-a hypothetical manual example alone cannot establish library availability.
+The adapted GXXF deck requires SQRTF. IBM’s April 24, 1957 shipment
+letter lists the floating-to-floating SHARE routine CL SQR3 under that
+name. The interpreter computes the nonnegative square root in the
+27-bit floating model and reports a runtime error for a negative input.
+These rules define the host implementation of the routine. The April tape
+routine’s rounding and negative-argument behavior remain unverified.
+Other tape functions are diagnosed by name until selected examples need
+them. [IBM shipment letter](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Backus_to_Greenstadt-1957_04_24.pdf#page=2)
 
 ## 8. Release criteria
 

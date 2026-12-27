@@ -1,0 +1,7 @@
+      GXXF(X) = 1.3 + SQRTF(4.1*X+X**2)
+      ALPHA = 2.
+      BETA = 3.
+      Y = 10.3*GXXF(ALPHA*BETA) + 14.7
+      PRINT 10,Y
+   10 FORMAT(F12.4)
+      STOP

@@ -35,6 +35,8 @@ func (p *parser) parseStatement() (statement, error) {
 	case hasEquals && isLoop(lhs, rhs):
 		p.next = len("DO")
 		stmt.Op, err = p.loop()
+	case hasEquals && parenthesizedTarget(lhs) && p.functionAhead():
+		stmt.function, err = p.statementFunction()
 	case hasEquals && (isName(lhs) || parenthesizedTarget(lhs)):
 		stmt.Op, err = p.assignment()
 	case p.take("DIMENSION"):
@@ -161,7 +163,7 @@ func deferredStatement(text string) string {
 }
 
 func (p *parser) assignment() (*Assignment, error) {
-	target, err := p.reference("statement function")
+	target, err := p.reference()
 	if err != nil {
 		return nil, err
 	}
@@ -266,13 +268,19 @@ func (p *parser) variable() (*Variable, error) {
 	if !letter(p.peek()) {
 		return nil, p.malformed(start, "expected a variable name")
 	}
-	for letter(p.peek()) || digit(p.peek()) {
-		p.next++
-	}
+	p.next = p.nameEnd()
 	if p.next-start > 6 {
 		return nil, p.malformed(start+6, "variable name exceeds six characters")
 	}
 	return &Variable{Position: p.position(start), Name: p.Text[start:p.next]}, nil
+}
+
+func (p *parser) nameEnd() int {
+	end := p.next
+	for letter(p.char(end)) || digit(p.char(end)) {
+		end++
+	}
+	return end
 }
 
 func (p *parser) unsigned(description string) (Literal, error) {

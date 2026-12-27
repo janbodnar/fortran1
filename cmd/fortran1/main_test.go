@@ -66,3 +66,17 @@ func TestFormattedCLI(t *testing.T) {
 			status, stdout.Bytes(), stderr.Bytes(), want)
 	}
 }
+
+func TestStatementFunctionCLI(t *testing.T) {
+	const prefix = "../../testdata/adapted/gxxf"
+	want, err := os.ReadFile(prefix + ".stdout")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	status := run([]string{"run", prefix + ".deck"}, strings.NewReader(""), &stdout, &stderr)
+	if status != 0 || stderr.Len() != 0 || !bytes.Equal(stdout.Bytes(), want) {
+		t.Fatalf("status = %d, stdout = %q, stderr = %q, want status 0, %q, empty stderr",
+			status, stdout.Bytes(), stderr.Bytes(), want)
+	}
+}

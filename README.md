@@ -39,6 +39,9 @@ DO with nesting and variable parameters, and bare STOP. DIMENSION declares
 one- to three-dimensional arrays. READ and PRINT accept scalars, array
 elements, whole arrays, and implied DO lists. FORMAT supports I, F, and E
 fields, Hollerith text, repetition, scale factors, and multiple records.
+Expressions can call IBM’s 14 baseline built-ins, four addenda built-ins,
+and statement functions defined before the executable code. The implemented
+master-tape routine is `SQRTF`, used in the adapted IBM `GXXF` example.
 See the [compatibility decisions](COMPATIBILITY.md).
 
 Data cards for READ come from stdin, one fixed-width record per line.
@@ -49,6 +52,13 @@ stdout fixtures.
 ```sh
 ./fortran1 run testdata/original/formatted.deck < testdata/original/formatted.data > formatted.actual
 cmp testdata/original/formatted.stdout formatted.actual
+```
+
+Run the adapted example and compare the width-twelve record.
+
+```sh
+./fortran1 run testdata/adapted/gxxf.deck > gxxf.actual
+cmp testdata/adapted/gxxf.stdout gxxf.actual
 ```
 
 Source, runtime, and I/O failures use exit status 1. Usage errors use

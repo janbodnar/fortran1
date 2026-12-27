@@ -96,7 +96,8 @@ type FloatLiteral struct {
 type Variable struct {
 	Position   source.Position
 	Name       string
-	Slot       int // scalar slot
+	Slot       int // scalar or dummy argument slot
+	Dummy      bool
 	Array      *Array
 	Subscripts []Subscript
 }
@@ -146,4 +147,5 @@ type statement struct {
 	Instruction
 	format     *Format
 	dimensions []dimension
+	function   *StatementFunction
 }

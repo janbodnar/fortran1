@@ -2,7 +2,7 @@
 
 [Specification](../fortran1-spec.md) · [Batch plan](../batches.md)
 
-T-EVID, T-CARD, T-PARSE, T-FIX, T-SUM, T-CTRL, T-ARRAY, T-FLOAT and T-IO passed. Retain these IDs as tests are added. Link each row
+T-EVID, T-CARD, T-PARSE, T-FIX, T-SUM, T-CTRL, T-ARRAY, T-FLOAT, T-IO and T-FUNC passed. Retain these IDs as tests are added. Link each row
 to concrete test names, source pages or decision IDs and verification results.
 Mark historical expectations and Linux conventions separately in each group.
 
@@ -17,7 +17,7 @@ Mark historical expectations and Linux conventions separately in each group.
 | 6 | R-ARRAY | T-ARRAY | Array layout, restricted subscripts, dimensions and bounds | Passed |
 | 7 | R-FLOAT | T-FLOAT | Both modes, assignment conversions, rounding and exponent rules | Passed |
 | 8 | R-IO | T-IO | READ, PRINT, array transfer, carriage control and format termination | Passed |
-| 9 | R-FUNC | T-FUNC | Function inventory, dispatch, names, modes, arity and results | Planned |
+| 9 | R-FUNC | T-FUNC | Built-in and tape signatures, statement-function binding, call scope and numeric results | Passed |
 | 10 | R-DECK | T-DECK | Provenance, independent output comparisons and regression cases | Planned |
 | 11 | R-RELEASE | T-RELEASE | Fresh build, documented command examples and coverage audit | Planned |
 
@@ -235,5 +235,37 @@ for deck in sum negative-sum control arrays floating formatted; do
         cmp "testdata/original/$deck.stdout" "$check_dir/$deck.stdout" &&
         test ! -s "$check_dir/$deck.stderr" || exit 1
 done
+git diff --check
+```
+
+## Batch 9 checks
+
+The [IBM built-in table scan](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=15)
+confirms the extrema variants ending in 0F and 1F and the minimum of two
+arguments. Addendum III supplies the four additional names.
+The [April shipment letter](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Backus_to_Greenstadt-1957_04_24.pdf#page=2)
+identifies SQRTF as CL SQR3. D-FUNC and D-LIB document the host choices
+where executable 704 behavior is unverified.
+
+[Binding tests](../internal/syntax/function_test.go) cover arity, modes,
+seven-character names, variable conflicts, unavailable routines, definition
+order, and non-executable labels. [Runtime tests](../internal/interpreter/function_test.go)
+cover all 18 built-ins, SQRTF, signed remainders, out-of-range conversions,
+dummy and free-variable scope, and subscripted actual arguments.
+
+The [CLI test](../cmd/fortran1/main_test.go) compares FUNC-01A against an
+independent decimal substitution result. The width-twelve record contains
+four spaces, `108.2714`, and LF. The CLI exited 0 with empty stderr. All
+six earlier CLI fixtures also matched their expected stdout.
+
+```sh
+go test -count=1 -timeout=30s ./...
+go vet ./...
+go build -o ./fortran1 ./cmd/fortran1
+check_dir=$(mktemp -d)
+trap 'rm -rf "$check_dir"' EXIT
+./fortran1 run testdata/adapted/gxxf.deck > "$check_dir/gxxf.stdout" 2> "$check_dir/gxxf.stderr" &&
+    cmp testdata/adapted/gxxf.stdout "$check_dir/gxxf.stdout" &&
+    test ! -s "$check_dir/gxxf.stderr"
 git diff --check
 ```

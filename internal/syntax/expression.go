@@ -74,7 +74,10 @@ func (p *parser) factor() (Expression, error) {
 	case digit(c), c == '.' && digit(p.char(p.next+1)):
 		return p.number()
 	case letter(c):
-		return p.reference("function call")
+		if p.functionAhead() {
+			return p.functionCall()
+		}
+		return p.reference()
 	default:
 		return nil, p.malformed(p.next, "expected an unsigned integer, variable, or parenthesized expression")
 	}

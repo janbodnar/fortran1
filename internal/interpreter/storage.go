@@ -14,8 +14,9 @@ type cell struct {
 }
 
 type storage struct {
-	scalars []cell
-	arrays  []cell
+	scalars   []cell
+	arrays    []cell
+	arguments []float64
 }
 
 func (c *cell) store(value float64, defined bool) {
@@ -23,6 +24,9 @@ func (c *cell) store(value float64, defined bool) {
 }
 
 func (s storage) load(variable *syntax.Variable) (float64, error) {
+	if variable.Dummy {
+		return s.arguments[variable.Slot], nil
+	}
 	cell, err := s.locate(variable)
 	if err != nil {
 		return 0, err

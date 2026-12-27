@@ -32,16 +32,16 @@ numbers below are one-based and include cover sheets.
 | READ, PRINT and FORMAT | M PDF 26–31 and 33. READ and PRINT transfer ordered lists using I, F, and E fields. Implied DOs can nest. Earlier input items can define subsequent subscripts or bounds. Hollerith fields preserve spaces and can be replaced by READ. Multi-record formats use slash and revert to the last group or the beginning. A PDF 7 corrects A X by allowing the format end to terminate I/O when the items are exhausted. The first printer record character supplies carriage control. | T-SUM, T-IO, D-PRINT |
 | STOP | M PDF 22 gives a bare STOP that displays zero at the console and terminates. | T-SUM, D-HALT |
 | Arrays | M PDF 12–13 and 37. DIMENSION must precede the first use of each array. Each array has one to three axes with unsigned fixed-point extents. A subscript is a constant or one fixed scalar with an optional constant multiplier and displacement. The first index varies fastest as 704 addresses decrease. A IX amends the whole-array formatted I/O shorthand in M PDF 27 to traverse that sequence in reverse. | T-ARRAY, T-IO, D-ARRAY |
-| Built-ins | M PDF 15 documents the baseline 14. A III adds FLOATF, XFIXF, SIGNF and XSIGNF. L PDF 1 lists the addenda among the initial shipment materials. Target all 18 on documentary evidence. The letter does not identify a revision of the surviving addenda or demonstrate the executable behavior of each entry. | T-FUNC |
-| Statement functions | A II and dated P2 PDF 14–15 both document them around release. Include them in Batch 9. P2 says they come first in the program, while A II sets the latest position before the first executable statement. Use A II for placement and verify mixed ordering against compiled evidence if available. | T-FUNC |
-| Tape library | L PDF 2 lists seven shipped floating-to-floating functions from six routines. SINF, COSF, EXPF, ATANF, LOGF, SQRTF and TANHF. Add only those needed by the selected decks and check each domain against the documented routine. | T-FUNC, D-LIB |
+| Built-ins | M PDF 15 documents the baseline 14. A III adds FLOATF, XFIXF, SIGNF and XSIGNF. L PDF 1 lists the addenda among the initial shipment materials. All 18 signatures are implemented. The table scan confirms the numeric suffixes 0 and 1 and the ≥2 extrema arity. The letter does not identify a revision of the surviving addenda or demonstrate the executable behavior of each entry. | T-FUNC |
+| Statement functions | A II and dated P2 PDF 14–15 both document them around release. The interpreter follows A II by requiring definitions before the first executable statement. Definitions use distinct scalar dummies, current free variables, and references to earlier definitions. P2 gives the earlier placement rule of putting definitions first. | T-FUNC |
+| Tape library | L PDF 2 lists seven shipped floating-to-floating functions from six routines. SINF, COSF, EXPF, ATANF, LOGF, SQRTF and TANHF. Batch 9 implements SQRTF for the adapted GXXF example. The letter identifies its SHARE source as CL SQR3 and float-to-float signature. D-LIB specifies the interpreter domain and precision. | T-FUNC, D-LIB |
 
 The appended correction to A X governs the project’s formatted I/O. Its
 precise distribution date is unverified. No April compiler run or bit-level
 arithmetic or printer comparison was performed. T-IO verifies the documented
 field rules and identifies Linux I/O and rounding behavior in the compatibility
-decisions. Batch 9 owns scan confirmation of extrema names and arity,
-conversion boundaries and function behavior.
+decisions. T-FUNC verifies the scanned signatures and the documented host conversion
+limits. A runnable April release and its CL SQR3 routine were unavailable for comparison.
 
 ## Statement inventory
 

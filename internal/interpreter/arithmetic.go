@@ -21,6 +21,8 @@ func (s storage) evaluateMode(expr syntax.Expression, mode syntax.Mode) (float64
 		return expr.Value, nil
 	case *syntax.Variable:
 		return s.load(expr)
+	case *syntax.Call:
+		return s.call(expr)
 	case syntax.Unary:
 		value, err := s.evaluateMode(expr.Operand, mode)
 		if expr.Operator == '-' && value != 0 {
@@ -83,16 +85,22 @@ func arithmeticResult(at source.Position, value float64, err error) (float64, er
 
 func assignmentValue(op *syntax.Assignment, value float64) (float64, error) {
 	if op.Target.Mode() == syntax.Fixed && op.Value.Mode() == syntax.Floating {
-		value = math.Trunc(value)
-		if value <= -fixedModulus || value >= fixedModulus {
+		var ok bool
+		value, ok = truncateFixed(value)
+		if !ok {
 			return 0, &source.Diagnostic{
 				Position: op.Target.Position, Kind: source.RuntimeFailure,
 				Message: "floating-point result is outside the fixed-point assignment range",
 			}
 		}
-		if value == 0 {
-			return 0, nil
-		}
 	}
 	return value, nil
+}
+
+func truncateFixed(value float64) (float64, bool) {
+	value = math.Trunc(value)
+	if value == 0 {
+		return 0, true
+	}
+	return value, value > -fixedModulus && value < fixedModulus
 }

@@ -70,7 +70,7 @@ func TestStatementClassification(t *testing.T) {
 		}
 	}
 	parse(t, "      DO10I=1.5\n      PRINTX=1\n      STOP")
-	requireFailure(t, "      I=XABSF(1+2)\n      STOP", source.Unsupported, 1, 14, "function call XABSF")
+	parse(t, "      I=XABSF(1+2)\n      STOP")
 	requireFailure(t, "      FORMAT(I5)=1\n      STOP", source.MalformedSource, 1, 7, "DIMENSION for FORMAT")
 
 	program := parse(t, "      DO10I=1,1\n   10 CONTINUE\n      STOP")

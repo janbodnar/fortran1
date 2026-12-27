@@ -47,7 +47,7 @@ func (p *parser) ioItems(implied bool) ([]IOItem, error) {
 			}
 			items = append(items, &ImpliedDO{Bounds: bounds, Items: body})
 		} else {
-			value, err := p.reference("function in an I/O list")
+			value, err := p.reference()
 			if err != nil {
 				return nil, err
 			}
@@ -69,11 +69,7 @@ func (p *parser) atImpliedBounds() bool {
 	if !letter(p.peek()) {
 		return false
 	}
-	end := p.next + 1
-	for letter(p.char(end)) || digit(p.char(end)) {
-		end++
-	}
-	return p.char(end) == '='
+	return p.char(p.nameEnd()) == '='
 }
 
 func bindIO(s *symbolTable, program *Program, labels map[int]source.Position, op *FormattedIO, active *Loop) error {

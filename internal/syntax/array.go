@@ -54,13 +54,13 @@ func (p *parser) dimension() ([]dimension, error) {
 	}
 }
 
-func (p *parser) reference(functionFeature string) (*Variable, error) {
+func (p *parser) reference() (*Variable, error) {
 	v, err := p.variable()
 	if err != nil || !p.take("(") {
 		return v, err
 	}
 	if functionLike(v.Name) {
-		return nil, p.unsupported(p.next-1, functionFeature+" "+v.Name)
+		return nil, p.malformed(p.next-1, "function call "+v.Name+" is not a variable")
 	}
 	v.Subscripts, err = arrayAxes(p, p.subscript)
 	return v, err
@@ -133,6 +133,9 @@ func (s *symbolTable) declare(program *Program, decl dimension) error {
 	}
 	if _, used := s.slots[v.Name]; used {
 		return invalid(v.Position, "DIMENSION for %s must precede its first use", v.Name)
+	}
+	if err := s.useVariable(v); err != nil {
+		return err
 	}
 	layout := &Array{Name: v.Name, Base: program.ArrayCells, Size: 1}
 	for _, extent := range decl.extents {

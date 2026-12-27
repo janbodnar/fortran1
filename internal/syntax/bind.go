@@ -11,7 +11,19 @@ func bind(statements []statement) (*Program, error) {
 	program := &Program{Formats: make(map[int]*Format)}
 	labels := make(map[int]source.Position)
 	destinations := make(map[int]int)
+	functions := functionBindings{
+		declared: make(map[string]bool),
+		defined:  make(map[string]*StatementFunction),
+		stems:    make(map[string]source.Position),
+		vars:     make(map[string]source.Position),
+	}
 	for _, stmt := range statements {
+		if stmt.function != nil {
+			if len(program.Instructions) != 0 {
+				return nil, invalid(stmt.Position, "statement function %s must precede the first executable statement", stmt.function.Name)
+			}
+			functions.declared[stmt.function.Name] = true
+		}
 		if label := stmt.Label; label != nil {
 			if first, exists := labels[label.Value]; exists {
 				return nil, invalid(label.Position, "duplicate label %d (first defined at %s)", label.Value, first)
@@ -28,12 +40,17 @@ func bind(statements []statement) (*Program, error) {
 		}
 	}
 
-	symbols := symbolTable{slots: make(map[string]int), arrays: make(map[string]*Array)}
+	symbols := symbolTable{slots: make(map[string]int), arrays: make(map[string]*Array), functions: functions}
 	var active *Loop
 	pc := -1
 	for i, stmt := range statements {
 		for _, decl := range stmt.dimensions {
 			if err := symbols.declare(program, decl); err != nil {
+				return nil, err
+			}
+		}
+		if stmt.function != nil {
+			if err := symbols.bindFunction(stmt.function); err != nil {
 				return nil, err
 			}
 		}
@@ -153,9 +170,10 @@ func checkDOControlWrite(active *Loop, v *Variable, action string) error {
 }
 
 type symbolTable struct {
-	slots  map[string]int
-	names  []string
-	arrays map[string]*Array
+	slots     map[string]int
+	names     []string
+	arrays    map[string]*Array
+	functions functionBindings
 }
 
 func (s *symbolTable) bindLoopBounds(loop, active *Loop) error {
@@ -193,6 +211,9 @@ func (s *symbolTable) bindLoopBounds(loop, active *Loop) error {
 func (s *symbolTable) variable(v *Variable) error {
 	if s.arrays[v.Name] != nil {
 		return invalid(v.Position, "array %s requires subscripts here", v.Name)
+	}
+	if err := s.useVariable(v); err != nil {
+		return err
 	}
 	slot, exists := s.slots[v.Name]
 	if !exists {
@@ -233,7 +254,17 @@ func (s *symbolTable) reference(v *Variable) error {
 func (s *symbolTable) expression(value Expression) error {
 	switch value := value.(type) {
 	case *Variable:
+		if s.functions.dummies != nil && len(value.Subscripts) != 0 {
+			return invalid(value.Position, "subscripted variable %s is not allowed in a statement function body", value.Name)
+		}
+		if slot, ok := s.functions.dummies[value.Name]; ok {
+			value.Dummy = true
+			value.Slot = slot
+			return nil
+		}
 		return s.reference(value)
+	case *Call:
+		return s.bindCall(value)
 	case Unary:
 		return s.expression(value.Operand)
 	case Binary:
