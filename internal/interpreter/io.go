@@ -1,0 +1,161 @@
+package interpreter
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"strings"
+
+	"fortran1/internal/source"
+	"fortran1/internal/syntax"
+)
+
+type formattedIO struct {
+	input   *bufio.Reader
+	card    int
+	printer io.Writer
+	text    map[*syntax.Field]string
+}
+
+type transfer struct {
+	*formattedIO
+	at         source.Position
+	read       bool
+	scale      int
+	column     int
+	current    string
+	inputReady bool
+	output     strings.Builder
+	emitted    bool
+}
+
+func (f *formattedIO) transfer(at source.Position, op *syntax.FormattedIO, format *syntax.Format, variables storage) error {
+	t := transfer{formattedIO: f, at: at, read: op.Read}
+	cursor := formatCursor{outer: fieldCursor{fields: format.Fields}}
+	canRevert := hasNumericField(format.Fields[format.Reversion:])
+	if len(op.Items) != 0 && !canRevert && !hasNumericField(format.Fields[:format.Reversion]) {
+		return t.failure("FORMAT reversion has no numeric field")
+	}
+	err := variables.walkIO(op.Items, func(v *syntax.Variable, cell *cell) error {
+		field, err := t.nextNumeric(&cursor)
+		if err != nil {
+			return err
+		}
+		if field == nil {
+			if !canRevert {
+				return t.failure("FORMAT reversion has no numeric field")
+			}
+			if t.inputReady || t.output.Len() != 0 {
+				if err := t.endRecord(); err != nil {
+					return err
+				}
+			}
+			cursor.outer = fieldCursor{fields: format.Fields, index: format.Reversion}
+			field, err = t.nextNumeric(&cursor)
+			if err != nil {
+				return err
+			}
+		}
+		return t.number(field, v, cell)
+	})
+	if err != nil {
+		return err
+	}
+
+	// Addendum X, as corrected: after list exhaustion, process control and
+	// Hollerith fields up to the next numeric field or the end of the format.
+	if _, err := t.nextNumeric(&cursor); err != nil {
+		return err
+	}
+	if !op.Read && (t.output.Len() != 0 || !t.emitted) {
+		return t.endRecord()
+	}
+	return nil
+}
+
+func (t *transfer) nextNumeric(cursor *formatCursor) (*syntax.Field, error) {
+	for {
+		field := cursor.next()
+		if field == nil || field.Numeric() {
+			return field, nil
+		}
+		switch field.Kind {
+		case '/':
+			if err := t.endRecord(); err != nil {
+				return nil, err
+			}
+		case 'P':
+			t.scale = field.Scale
+		case 'H':
+			if err := t.hollerith(field); err != nil {
+				return nil, err
+			}
+		}
+	}
+}
+
+func (t *transfer) number(field *syntax.Field, v *syntax.Variable, cell *cell) error {
+	if field.Mode() != v.Mode() {
+		return &source.Diagnostic{
+			Kind: source.RuntimeFailure, Position: v.Position,
+			Message: fmt.Sprintf("%c FORMAT mode does not match %s", field.Kind, v.Name),
+		}
+	}
+	if t.read {
+		return t.readNumber(field, cell)
+	}
+	if !cell.defined {
+		return undefined(v)
+	}
+	value, err := printNumber(field, t.scale, cell.value)
+	if err != nil {
+		return t.failure("%s", err)
+	}
+	return t.appendField(value)
+}
+
+func (t *transfer) hollerith(field *syntax.Field) error {
+	if t.read {
+		value, err := t.inputField(field.Width)
+		if err != nil {
+			return err
+		}
+		t.text[field] = value
+		return nil
+	}
+	value, read := t.text[field]
+	if !read {
+		value = field.Text
+	}
+	return t.appendField(value)
+}
+
+func (t *transfer) appendField(value string) error {
+	if t.output.Len()+len(value) > 120 {
+		return t.failure("printer record exceeds 120 columns")
+	}
+	t.output.WriteString(value)
+	return nil
+}
+
+func (t *transfer) endRecord() error {
+	if t.read {
+		if err := t.ensureCard(); err != nil {
+			return err
+		}
+		t.current = ""
+		t.inputReady = false
+		t.column = 0
+		return nil
+	}
+	if err := writeRecord(t.printer, t.output.String()); err != nil {
+		return &source.Diagnostic{Position: t.at, Kind: source.HostIO, Message: "write printer record", Cause: err}
+	}
+	t.output.Reset()
+	t.emitted = true
+	return nil
+}
+
+func (t *transfer) failure(format string, args ...any) error {
+	return &source.Diagnostic{Position: t.at, Kind: source.RuntimeFailure, Message: fmt.Sprintf(format, args...)}
+}

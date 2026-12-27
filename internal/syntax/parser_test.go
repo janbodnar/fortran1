@@ -24,7 +24,7 @@ func TestSummationProgram(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantOps := []Operation{&Assignment{}, &Loop{}, &Assignment{}, Continue{}, &Print{}, Stop{}}
+	wantOps := []Operation{&Assignment{}, &Loop{}, &Assignment{}, Continue{}, &FormattedIO{}, Stop{}}
 	wantCards := []int{1, 2, 3, 4, 5, 7}
 	if len(program.Instructions) != len(wantOps) {
 		t.Fatalf("got %d instructions, want %d", len(program.Instructions), len(wantOps))
@@ -41,10 +41,10 @@ func TestSummationProgram(t *testing.T) {
 		loop.Index.Slot != 1 || loop.First.(Literal).Value != 1 || loop.Last.(Literal).Value != 5 {
 		t.Fatalf("bound DO = %+v", loop)
 	}
-	print := program.Instructions[4].Op.(*Print)
+	print := program.Instructions[4].Op.(*FormattedIO)
 	format := program.Formats[20]
-	if print.Format.Value != 20 || print.Value.Slot != 0 || len(program.Formats) != 1 ||
-		format.Width != 5 || format.WidthPosition.Card != 6 || format.WidthPosition.Column != 16 {
+	if print.Format.Value != 20 || print.Items[0].(*Variable).Slot != 0 || len(program.Formats) != 1 ||
+		len(format.Fields) != 1 || format.Fields[0].Width != 5 || format.Fields[0].Position.Card != 6 || format.Fields[0].Position.Column != 15 {
 		t.Fatalf("bound PRINT = %+v, FORMAT = %+v", print, format)
 	}
 	if !reflect.DeepEqual(program.Symbols, []string{"ISUM", "I"}) {
@@ -109,7 +109,7 @@ func TestFormatsAndDisjointLoops(t *testing.T) {
 	program := parse(t, deck)
 	if len(program.Instructions) != 10 || len(program.Formats) != 3 ||
 		program.Instructions[0].Op.(*Loop).End != 2 || program.Instructions[4].Op.(*Loop).End != 6 ||
-		program.Formats[0].Width != 1 || program.Formats[99].Width != 120 {
+		program.Formats[0].Fields[0].Width != 1 || program.Formats[99].Fields[0].Width != 120 {
 		t.Fatalf("program = %+v", program)
 	}
 }
@@ -157,12 +157,8 @@ func TestGrammarFailures(t *testing.T) {
 		{"    1 FORMAT(I121)\n      STOP", "width must be", source.MalformedSource, 1, 15},
 		{"    1 FORMAT(I0)\n      STOP", "width must be", source.MalformedSource, 1, 15},
 		{"    1 FORMAT(I)\n      STOP", "expected FORMAT width", source.MalformedSource, 1, 15},
-		{"    1 FORMAT(3H ,))\n      STOP", "FORMAT other than", source.Unsupported, 1, 14},
-		{"    1 FORMAT(3H)=X)\n      STOP", "FORMAT other than", source.Unsupported, 1, 14},
-		{"    1 FORMAT(I5,I5)\n      STOP", "multiple fields", source.Unsupported, 1, 16},
 		{"      PRINT 10,\n      STOP", "expected a variable", source.MalformedSource, 1, 16},
 		{"      PRINT 10 I\n      STOP", "expected ','", source.MalformedSource, 1, 16},
-		{"      PRINT 10,I,J\n      STOP", "more than one variable", source.Unsupported, 1, 17},
 		{"      STOP 17", "numbered STOP", source.Unsupported, 1, 12},
 		{"      GO TO (10,20),I", "computed GO TO", source.Unsupported, 1, 13},
 	}

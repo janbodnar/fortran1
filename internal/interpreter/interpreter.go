@@ -2,8 +2,10 @@
 package interpreter
 
 import (
+	"bufio"
 	"fmt"
 	"io"
+	"strings"
 
 	"fortran1/internal/source"
 	"fortran1/internal/syntax"
@@ -12,6 +14,11 @@ import (
 // Run reads and binds the entire source deck before writing any printer records.
 // Each invocation starts with fresh variable and loop state.
 func Run(name string, deck io.Reader, printer io.Writer) error {
+	return RunWithData(name, deck, strings.NewReader(""), printer)
+}
+
+// RunWithData keeps card input separate from the source deck.
+func RunWithData(name string, deck, data io.Reader, printer io.Writer) error {
 	statements, err := source.ReadDeck(name, deck)
 	if err != nil {
 		return err
@@ -20,15 +27,20 @@ func Run(name string, deck io.Reader, printer io.Writer) error {
 	if err != nil {
 		return err
 	}
-	return execute(program, printer)
+	return execute(program, data, printer)
 }
 
-func execute(program *syntax.Program, printer io.Writer) error {
+func execute(program *syntax.Program, data io.Reader, printer io.Writer) error {
 	variables := storage{
 		scalars: make([]cell, len(program.Symbols)),
 		arrays:  make([]cell, program.ArrayCells),
 	}
 	control := loopControl{variables: variables}
+	ioState := formattedIO{
+		input:   bufio.NewReader(data),
+		printer: printer,
+		text:    make(map[*syntax.Field]string),
+	}
 	for pc := 0; pc < len(program.Instructions); {
 		instruction := program.Instructions[pc]
 		switch op := instruction.Op.(type) {
@@ -67,22 +79,9 @@ func execute(program *syntax.Program, printer io.Writer) error {
 			}
 			pc = target.PC
 			continue
-		case *syntax.Print:
-			value, err := variables.load(op.Value)
-			if err != nil {
+		case *syntax.FormattedIO:
+			if err := ioState.transfer(instruction.Position, op, program.Formats[op.Format.Value], variables); err != nil {
 				return err
-			}
-			format := program.Formats[op.Format.Value]
-			record, err := integerRecord(int64(value), format.Width)
-			if err != nil {
-				return &source.Diagnostic{
-					Position: instruction.Position, Kind: source.RuntimeFailure, Message: err.Error(),
-				}
-			}
-			if err := writeRecord(printer, record); err != nil {
-				return &source.Diagnostic{
-					Position: instruction.Position, Kind: source.HostIO, Message: "write printer record", Cause: err,
-				}
 			}
 		case syntax.Stop:
 			return nil

@@ -36,13 +36,23 @@ The interpreter reads fixed-column source cards and supports fixed-point
 and floating-point expressions, powers, and assignments to scalars and
 array elements. It runs arithmetic IF in either mode, direct GO TO, labeled
 DO with nesting and variable parameters, and bare STOP. DIMENSION declares
-one- to three-dimensional arrays. PRINT accepts one fixed-point scalar or
-array element with a single integer FORMAT field. See the
-[compatibility decisions](COMPATIBILITY.md).
+one- to three-dimensional arrays. READ and PRINT accept scalars, array
+elements, whole arrays, and implied DO lists. FORMAT supports I, F, and E
+fields, Hollerith text, repetition, scale factors, and multiple records.
+See the [compatibility decisions](COMPATIBILITY.md).
 
-The CLI sends diagnostics to stderr. Source, runtime, and I/O failures use
-exit status 1. Usage errors use exit status 2. Subsequent batches cover
-broader I/O and functions.
+Data cards for READ come from stdin, one fixed-width record per line.
+The source deck still comes from the named file. To run the formatted
+I/O example and compare its logical printer records, use the data and
+stdout fixtures.
+
+```sh
+./fortran1 run testdata/original/formatted.deck < testdata/original/formatted.data > formatted.actual
+cmp testdata/original/formatted.stdout formatted.actual
+```
+
+Source, runtime, and I/O failures use exit status 1. Usage errors use
+exit status 2. Diagnostics go to stderr.
 
 - [Implementation specification](fortran1-spec.md)
 - [Work batches](batches.md)

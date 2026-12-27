@@ -70,7 +70,8 @@ func lex(raw cardStatement) (Statement, error) {
 		}
 		// In the original notation, a descriptor may immediately follow
 		// a Hollerith field, with no separating comma.
-		fieldStart = kind == Hollerith || (kind == Punctuation && (char == '(' || char == ',' || char == '/'))
+		fieldStart = kind == Hollerith || (kind == Letters && char == 'P' && len(text)-start == 1) ||
+			(kind == Punctuation && (char == '(' || char == ',' || char == '/'))
 	}
 	if len(text) == 0 {
 		return Statement{}, malformed(raw.positions[0], "missing statement text")

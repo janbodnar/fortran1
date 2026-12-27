@@ -8,7 +8,7 @@ import (
 )
 
 // arrayCells exposes storage order for traversal. Formatted whole-array
-// transfers will consume this slice from the last cell to the first.
+// transfers consume this slice from the last cell to the first.
 func (s storage) arrayCells(array *syntax.Array) []cell {
 	return s.arrays[array.Base : array.Base+array.Size]
 }

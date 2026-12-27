@@ -8,7 +8,7 @@ import (
 )
 
 func bind(statements []statement) (*Program, error) {
-	program := &Program{Formats: make(map[int]IntegerFormat)}
+	program := &Program{Formats: make(map[int]*Format)}
 	labels := make(map[int]source.Position)
 	destinations := make(map[int]int)
 	for _, stmt := range statements {
@@ -18,7 +18,7 @@ func bind(statements []statement) (*Program, error) {
 			}
 			labels[label.Value] = label.Position
 			if stmt.format != nil {
-				program.Formats[label.Value] = *stmt.format
+				program.Formats[label.Value] = stmt.format
 			} else if stmt.Op != nil {
 				destinations[label.Value] = len(program.Instructions)
 			}
@@ -58,39 +58,13 @@ func bind(statements []statement) (*Program, error) {
 			if err := symbols.expression(op.Value); err != nil {
 				return nil, err
 			}
-		case *Print:
-			if _, exists := program.Formats[op.Format.Value]; !exists {
-				if _, exists := labels[op.Format.Value]; exists {
-					return nil, invalid(op.Format.Position, "label %d is not a FORMAT statement", op.Format.Value)
-				}
-				return nil, invalid(op.Format.Position, "undefined FORMAT label %d", op.Format.Value)
-			}
-			if len(op.Value.Subscripts) == 0 && symbols.arrays[op.Value.Name] != nil {
-				return nil, unavailable(op.Value.Position, "whole-array PRINT")
-			}
-			if err := symbols.reference(op.Value); err != nil {
+		case *FormattedIO:
+			if err := bindIO(&symbols, program, labels, op, active); err != nil {
 				return nil, err
-			}
-			if op.Value.Mode() != Fixed {
-				return nil, invalid(op.Value.Position, "I FORMAT requires a fixed-point PRINT item")
 			}
 		case *Loop:
-			if op.Index.Mode() != Fixed {
-				return nil, invalid(op.Index.Position, "DO index %s must be fixed-point", op.Index.Name)
-			}
-			if err := symbols.variable(op.Index); err != nil {
+			if err := symbols.bindLoopBounds(op, active); err != nil {
 				return nil, err
-			}
-			if err := checkDOControlWrite(active, op.Index, "DO redefines"); err != nil {
-				return nil, err
-			}
-			for _, operand := range op.parameters() {
-				if v, ok := operand.(*Variable); ok && v.Mode() != Fixed {
-					return nil, invalid(v.Position, "DO parameter %s must be fixed-point", v.Name)
-				}
-				if err := symbols.expression(operand); err != nil {
-					return nil, err
-				}
 			}
 			if err := resolveLoop(op, pc, program, destinations, labels); err != nil {
 				return nil, err
@@ -138,17 +112,6 @@ func bind(statements []statement) (*Program, error) {
 }
 
 func resolveLoop(loop *Loop, pc int, program *Program, destinations map[int]int, labels map[int]source.Position) error {
-	first, firstConstant := loop.First.(Literal)
-	last, lastConstant := loop.Last.(Literal)
-	if firstConstant && first.Value == 0 {
-		return invalid(first.Position, "DO start must be positive")
-	}
-	if lastConstant && (last.Value == 0 || firstConstant && last.Value < first.Value) {
-		return invalid(last.Position, "DO limit must be positive and at least its start")
-	}
-	if step, ok := loop.Increment.(Literal); ok && step.Value == 0 {
-		return invalid(step.Position, "DO increment must be positive")
-	}
 	ref := loop.Terminal
 	end, exists := destinations[ref.Value]
 	if !exists {
@@ -193,6 +156,38 @@ type symbolTable struct {
 	slots  map[string]int
 	names  []string
 	arrays map[string]*Array
+}
+
+func (s *symbolTable) bindLoopBounds(loop, active *Loop) error {
+	if loop.Index.Mode() != Fixed {
+		return invalid(loop.Index.Position, "DO index %s must be fixed-point", loop.Index.Name)
+	}
+	if err := s.variable(loop.Index); err != nil {
+		return err
+	}
+	if err := checkDOControlWrite(active, loop.Index, "DO redefines"); err != nil {
+		return err
+	}
+	for _, operand := range loop.parameters() {
+		if v, ok := operand.(*Variable); ok && v.Mode() != Fixed {
+			return invalid(v.Position, "DO parameter %s must be fixed-point", v.Name)
+		}
+		if err := s.expression(operand); err != nil {
+			return err
+		}
+	}
+	first, firstConstant := loop.First.(Literal)
+	last, lastConstant := loop.Last.(Literal)
+	if firstConstant && first.Value == 0 {
+		return invalid(first.Position, "DO start must be positive")
+	}
+	if lastConstant && (last.Value == 0 || firstConstant && last.Value < first.Value) {
+		return invalid(last.Position, "DO limit must be positive and at least its start")
+	}
+	if step, ok := loop.Increment.(Literal); ok && step.Value == 0 {
+		return invalid(step.Position, "DO increment must be positive")
+	}
+	return nil
 }
 
 func (s *symbolTable) variable(v *Variable) error {

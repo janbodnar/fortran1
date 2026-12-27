@@ -2,7 +2,7 @@
 
 [Specification](../fortran1-spec.md) · [Batch plan](../batches.md)
 
-T-EVID, T-CARD, T-PARSE, T-FIX, T-SUM, T-CTRL, T-ARRAY and T-FLOAT passed. Retain these IDs as tests are added. Link each row
+T-EVID, T-CARD, T-PARSE, T-FIX, T-SUM, T-CTRL, T-ARRAY, T-FLOAT and T-IO passed. Retain these IDs as tests are added. Link each row
 to concrete test names, source pages or decision IDs and verification results.
 Mark historical expectations and Linux conventions separately in each group.
 
@@ -16,7 +16,7 @@ Mark historical expectations and Linux conventions separately in each group.
 | 5 | R-CTRL | T-CTRL | Arithmetic IF, direct GO TO, nested DO, terminal sequencing, exit and return, and index state | Passed |
 | 6 | R-ARRAY | T-ARRAY | Array layout, restricted subscripts, dimensions and bounds | Passed |
 | 7 | R-FLOAT | T-FLOAT | Both modes, assignment conversions, rounding and exponent rules | Passed |
-| 8 | R-IO | T-IO | READ, PRINT, array transfer, carriage control and format termination | Planned |
+| 8 | R-IO | T-IO | READ, PRINT, array transfer, carriage control and format termination | Passed |
 | 9 | R-FUNC | T-FUNC | Function inventory, dispatch, names, modes, arity and results | Planned |
 | 10 | R-DECK | T-DECK | Provenance, independent output comparisons and regression cases | Planned |
 | 11 | R-RELEASE | T-RELEASE | Fresh build, documented command examples and coverage audit | Planned |
@@ -197,6 +197,41 @@ check_dir=$(mktemp -d)
 trap 'rm -rf "$check_dir"' EXIT
 for deck in sum negative-sum control arrays floating; do
     ./fortran1 run "testdata/original/$deck.deck" > "$check_dir/$deck.stdout" 2> "$check_dir/$deck.stderr" &&
+        cmp "testdata/original/$deck.stdout" "$check_dir/$deck.stdout" &&
+        test ! -s "$check_dir/$deck.stderr" || exit 1
+done
+git diff --check
+```
+
+## Batch 8 checks
+
+[Syntax checks](../internal/syntax/io_test.go) cover counted Hollerith,
+precision, group limits, format references, and writes to active DO
+controls. [Interpreter checks](../internal/interpreter/io_test.go)
+cover signed/modulo integer input, decimal placement, exponent
+spelling, scale and rounding, data EOF and reader failures. They
+also check 72 data columns, 120 printer columns, preservation of a
+carriage-control character, formatted record write failures, and output
+emitted before an error. Reversion resumes at the last group, stops if
+that section cannot consume a remaining list item, and handles slash
+and list exhaustion. READ and PRINT share Hollerith replacements within
+a run. Whole-array order and explicit nested implied DO order are checked
+against the manual and Addendum IX.
+
+IO-01 reads two cards and writes three printer records. The
+[CLI test](../cmd/fortran1/main_test.go) verifies exact bytes, empty stderr
+and status 0. The five earlier fixtures also matched their expected stdout.
+
+```sh
+go test -count=1 -timeout=30s ./...
+go vet ./...
+go build -o ./fortran1 ./cmd/fortran1
+check_dir=$(mktemp -d)
+trap 'rm -rf "$check_dir"' EXIT
+for deck in sum negative-sum control arrays floating formatted; do
+    data=/dev/null
+    if [ "$deck" = formatted ]; then data=testdata/original/formatted.data; fi
+    ./fortran1 run "testdata/original/$deck.deck" < "$data" > "$check_dir/$deck.stdout" 2> "$check_dir/$deck.stderr" &&
         cmp "testdata/original/$deck.stdout" "$check_dir/$deck.stdout" &&
         test ! -s "$check_dir/$deck.stderr" || exit 1
 done

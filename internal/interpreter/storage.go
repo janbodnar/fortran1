@@ -28,15 +28,19 @@ func (s storage) load(variable *syntax.Variable) (float64, error) {
 		return 0, err
 	}
 	if !cell.defined {
-		kind := "variable"
-		if variable.Array != nil {
-			kind = "array element"
-		}
-		return 0, &source.Diagnostic{
-			Position: variable.Position,
-			Kind:     source.RuntimeFailure,
-			Message:  fmt.Sprintf("undefined %s %s", kind, variable.Name),
-		}
+		return 0, undefined(variable)
 	}
 	return cell.value, nil
+}
+
+func undefined(variable *syntax.Variable) error {
+	kind := "variable"
+	if variable.Array != nil {
+		kind = "array element"
+	}
+	return &source.Diagnostic{
+		Position: variable.Position,
+		Kind:     source.RuntimeFailure,
+		Message:  fmt.Sprintf("undefined %s %s", kind, variable.Name),
+	}
 }

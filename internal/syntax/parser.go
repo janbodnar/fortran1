@@ -43,9 +43,13 @@ func (p *parser) parseStatement() (statement, error) {
 		if p.Label == nil {
 			return stmt, p.malformed(0, "FORMAT requires a statement label")
 		}
-		stmt.format, err = p.integerFormat()
+		stmt.format, err = p.formatSpec()
 	case p.take("PRINT"):
-		stmt.Op, err = p.print()
+		stmt.Op, err = p.formattedIO(false)
+	case strings.HasPrefix(p.Text, "READINPUTTAPE"), strings.HasPrefix(p.Text, "READTAPE"), strings.HasPrefix(p.Text, "READDRUM"):
+		return stmt, p.unsupported(0, deferredStatement(p.Text)+" statement")
+	case p.take("READ"):
+		stmt.Op, err = p.formattedIO(true)
 	case p.take("GOTO"):
 		stmt.Op, err = p.goTo()
 	case strings.HasPrefix(p.Text, "IF(SENSELIGHT"), strings.HasPrefix(p.Text, "IF(SENSESWITCH"):
@@ -175,6 +179,15 @@ func (p *parser) loop() (*Loop, error) {
 	if err != nil {
 		return nil, err
 	}
+	loop, err := p.loopBounds()
+	if err != nil {
+		return nil, err
+	}
+	loop.Terminal = terminal
+	return loop, nil
+}
+
+func (p *parser) loopBounds() (*Loop, error) {
 	index, err := p.variable()
 	if err != nil {
 		return nil, err
@@ -200,7 +213,7 @@ func (p *parser) loop() (*Loop, error) {
 			return nil, err
 		}
 	}
-	return &Loop{Terminal: terminal, Index: index, First: first, Last: last, Increment: increment}, nil
+	return &Loop{Index: index, First: first, Last: last, Increment: increment}, nil
 }
 
 func (p *parser) bound() (Expression, error) {
@@ -241,56 +254,6 @@ func (p *parser) arithmeticIf() (*ArithmeticIf, error) {
 		stmt.Targets[i] = Branch{Label: label}
 	}
 	return stmt, nil
-}
-
-func (p *parser) print() (*Print, error) {
-	format, err := p.labelReference()
-	if err != nil {
-		return nil, err
-	}
-	if p.peek() == 0 {
-		return nil, p.unsupported(p.next, "PRINT without a variable")
-	}
-	if !p.take(",") {
-		return nil, p.malformed(p.next, "expected ',' before PRINT variable")
-	}
-	if p.peek() == '(' {
-		return nil, p.unsupported(p.next, "implied DO in PRINT")
-	}
-	value, err := p.reference("function in PRINT")
-	if err != nil {
-		return nil, err
-	}
-	if p.peek() == ',' {
-		return nil, p.unsupported(p.next, "PRINT with more than one variable")
-	}
-	return &Print{Format: format, Value: value}, nil
-}
-
-func (p *parser) integerFormat() (*IntegerFormat, error) {
-	if !p.take("I") {
-		switch c := p.peek(); {
-		case digit(c), c == 'E', c == 'F', c == '(', c == '+', c == '-', c == '/':
-			return nil, p.unsupported(p.next, "FORMAT other than a single I field")
-		default:
-			return nil, p.malformed(p.next, "expected an I field in FORMAT")
-		}
-	}
-	start := p.next
-	width, err := p.unsigned("FORMAT width")
-	if err != nil {
-		return nil, err
-	}
-	if width.Value < 1 || width.Value > 120 {
-		return nil, p.malformed(start, "FORMAT width must be from 1 through 120")
-	}
-	if !p.take(")") {
-		if p.peek() == ',' || p.peek() == '/' {
-			return nil, p.unsupported(p.next, "FORMAT with multiple fields or records")
-		}
-		return nil, p.malformed(p.next, "expected ')' after FORMAT width")
-	}
-	return &IntegerFormat{Position: p.position(0), WidthPosition: width.Position, Width: width.Value}, nil
 }
 
 func (p *parser) labelReference() (source.Label, error) {

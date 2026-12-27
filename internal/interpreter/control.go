@@ -26,28 +26,36 @@ type loopControl struct {
 }
 
 func (c *loopControl) start(loop *syntax.Loop) error {
-	first, err := c.parameter(loop.First, "start", 1)
-	if err != nil {
-		return err
-	}
-	last, err := c.parameter(loop.Last, "limit", first)
-	if err != nil {
-		return err
-	}
-	step, err := c.parameter(loop.Increment, "increment", 1)
+	first, frame, err := c.variables.doFrame(loop)
 	if err != nil {
 		return err
 	}
 	if loop.Parent == nil {
 		delete(c.away, loop)
 	}
-	c.active = append(c.active, loopFrame{loop: loop, last: last, step: step})
+	c.active = append(c.active, frame)
 	c.variables.scalars[loop.Index.Slot].store(float64(first), true)
 	return nil
 }
 
-func (c *loopControl) parameter(expr syntax.Expression, name string, minimum int64) (int64, error) {
-	value, err := c.variables.evaluate(expr)
+func (s storage) doFrame(loop *syntax.Loop) (int64, loopFrame, error) {
+	first, err := s.doParameter(loop.First, "start", 1)
+	if err != nil {
+		return 0, loopFrame{}, err
+	}
+	last, err := s.doParameter(loop.Last, "limit", first)
+	if err != nil {
+		return 0, loopFrame{}, err
+	}
+	step, err := s.doParameter(loop.Increment, "increment", 1)
+	if err != nil {
+		return 0, loopFrame{}, err
+	}
+	return first, loopFrame{loop: loop, last: last, step: step}, nil
+}
+
+func (s storage) doParameter(expr syntax.Expression, name string, minimum int64) (int64, error) {
+	value, err := s.evaluate(expr)
 	if err != nil {
 		return 0, err
 	}

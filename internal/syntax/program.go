@@ -7,7 +7,7 @@ import "fortran1/internal/source"
 // terminals index Instructions. FORMAT labels index the separate Formats table.
 type Program struct {
 	Instructions []Instruction
-	Formats      map[int]IntegerFormat
+	Formats      map[int]*Format
 	Symbols      []string
 	Arrays       []*Array
 	ArrayCells   int
@@ -54,9 +54,10 @@ type ArithmeticIf struct {
 	Targets [3]Branch // negative, zero, positive
 }
 
-type Print struct {
+type FormattedIO struct {
 	Format source.Label
-	Value  *Variable
+	Items  []IOItem
+	Read   bool
 }
 
 type Continue struct{}
@@ -66,15 +67,9 @@ func (*Assignment) operation()   {}
 func (*Loop) operation()         {}
 func (*GoTo) operation()         {}
 func (*ArithmeticIf) operation() {}
-func (*Print) operation()        {}
+func (*FormattedIO) operation()  {}
 func (Continue) operation()      {}
 func (Stop) operation()          {}
-
-type IntegerFormat struct {
-	Position      source.Position
-	WidthPosition source.Position
-	Width         int
-}
 
 type Expression interface {
 	Mode() Mode
@@ -149,6 +144,6 @@ func (v *Variable) Mode() Mode {
 // DO range validation.
 type statement struct {
 	Instruction
-	format     *IntegerFormat
+	format     *Format
 	dimensions []dimension
 }

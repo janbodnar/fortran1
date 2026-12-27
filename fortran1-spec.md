@@ -110,8 +110,7 @@ control rules plus D-PRINT. Use hex to make blanks visible.
 | Linux stderr and exit status | Empty, 0 |
 
 Only the Linux serialization adds LF. The first record character already
-occupies a position in the field. Test an explicit control character once
-Hollerith is available. [Manual, field widths](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=29)
+occupies a position in the field. IO-01 exercises a Hollerith carriage-control column. [Manual, field widths](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=29)
 · [Manual, printer control](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=31)
 
 ## 5. Arithmetic and control
@@ -237,20 +236,33 @@ also appear as the single I-format PRINT item.
 Apply D-ARRAY to extents, size products, subscript calculations and
 undefined elements. The first index varies fastest. For extents D1 and D2
 the zero-based offset of (I,J,K) is (I−1) + D1×(J−1) + D1×D2×(K−1).
-Batch 8 will traverse contiguous cells from the last to the first for a
-whole-array formatted transfer, as amended by Addendum IX. Explicit lists
-follow their written order.
-[Manual, storage order](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=13)
+Whole-array READ and PRINT traverse contiguous cells from the last to
+the first as amended by Addendum IX. Explicit lists follow their written
+order, including repeated lists with nested implied DOs. Implied DOs use
+the bounds and index rules in D-DO. READ applies each field before
+resolving the next list item. For example, `READ 30,K,A(K)` uses the
+newly read value of K when locating the element.
+[Manual, storage order and lists](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=27)
 · [Addendum IX](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=4)
 
-Keep format parsing separate from expression parsing. Expand integer PRINT
-to formatted READ and the selected list forms, I, F, E, Hollerith, repetition,
-record breaks and reversion. Specify sign, blanks, field overflow, rounding,
-and input exhaustion for each supported form. Exercise the final correction
-to addendum X with trailing Hollerith after the last numeric item, another
-numeric field after list exhaustion, and a format that ends with the list
-empty. Guard against a format repeatedly consuming no items.
-[Addenda, final correction](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=7)
+A labeled FORMAT supplies fields for a READ or PRINT. I fields transfer
+fixed variables and F and E fields transfer floating variables. The digits
+after the dot specify precision modulo ten. READ treats a punched decimal
+point as authoritative and otherwise uses the descriptor's decimal places.
+E input accepts an exponent introduced by E or a sign. Apply D-DATA,
+D-FORMAT and D-DECIMAL to bounds, scaling, and diagnostics.
+[Manual, conversion and data fields](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=31)
+
+FORMAT accepts repeated numeric fields and one level of repeated groups.
+Slash ends a logical record. When items remain at format end, start a
+new record and resume at the last group or at the beginning if there
+is no group. On list exhaustion, process intervening Hollerith text
+and record breaks until the next numeric field or the end of the format.
+A list can be omitted for a Hollerith-only transfer. READ replaces each
+Hollerith field with the characters from that card. Later PRINT statements
+using the same FORMAT see the replacement text for the rest of that run.
+[Manual, Hollerith and reversion](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=30)
+· [Addenda, final correction](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=7)
 
 ## 7. Functions and small runtime
 

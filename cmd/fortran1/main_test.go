@@ -14,7 +14,7 @@ func TestSummationCLI(t *testing.T) {
 		t.Fatal(err)
 	}
 	var stdout, stderr bytes.Buffer
-	status := run([]string{"run", "../../testdata/original/sum.deck"}, &stdout, &stderr)
+	status := run([]string{"run", "../../testdata/original/sum.deck"}, strings.NewReader(""), &stdout, &stderr)
 	if status != 0 || stderr.Len() != 0 || !bytes.Equal(stdout.Bytes(), want) {
 		t.Fatalf("status = %d, stdout = %q, stderr = %q, want status 0, %q, empty stderr",
 			status, stdout.Bytes(), stderr.Bytes(), want)
@@ -41,10 +41,28 @@ func TestCLIErrors(t *testing.T) {
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			status := run(tt.args, &stdout, &stderr)
+			status := run(tt.args, strings.NewReader(""), &stdout, &stderr)
 			if status != tt.status || stdout.Len() != 0 || !strings.Contains(stderr.String(), tt.message) {
 				t.Fatalf("status = %d, stdout = %q, stderr = %q", status, stdout.Bytes(), stderr.Bytes())
 			}
 		})
+	}
+}
+
+func TestFormattedCLI(t *testing.T) {
+	const prefix = "../../testdata/original/formatted"
+	cardData, err := os.ReadFile(prefix + ".data")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile(prefix + ".stdout")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	status := run([]string{"run", prefix + ".deck"}, bytes.NewReader(cardData), &stdout, &stderr)
+	if status != 0 || stderr.Len() != 0 || !bytes.Equal(stdout.Bytes(), want) {
+		t.Fatalf("status = %d, stdout = %q, stderr = %q, want status 0, %q, empty stderr",
+			status, stdout.Bytes(), stderr.Bytes(), want)
 	}
 }

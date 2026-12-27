@@ -10,6 +10,7 @@ numbers below are one-based and include cover sheets.
 | A | [IBM addenda and appended correction, undated surviving copy](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf) | Amendments II–XIII and corrected FORMAT termination |
 | P1 | [Introductory Programmer’s Manual, Section I, March 20, 1957](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Intro-Section_I.pdf) | Introductory language and examples |
 | P2 | [Introductory Programmer’s Manual, Section II, April 10, 1957](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Intro-Section_II.pdf) | Statement-function example and placement rules, PDF 14–15 |
+| P3 | [Introductory Programmer’s Manual, Section III, June 7, 1957](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Intro-Section_III.pdf#page=14) | Corroborates scale factors, Hollerith fields and multi-record examples |
 | P | [Programmer’s Primer, Form 32-0306, 1957](https://archive.computerhistory.org/resources/text/Fortran/102665486.05.01.acc.pdf) | Bound instructional edition. Use the dated sections to establish chronology |
 | O | [Preliminary Operator’s Manual, April 1957](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Prelim_Oper_Man-1957_04_07.pdf) | PDF 4–5 describes printer, EOF stops and the tape librarian |
 | L | [Backus to Greenstadt, April 24, 1957](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Backus_to_Greenstadt-1957_04_24.pdf) | PDF 1–2 identifies the release, mailed documents and shipped library |
@@ -28,7 +29,8 @@ numbers below are one-based and include cover sheets.
 | Powers | M PDF 16–17 places exponentiation first, excludes unparenthesized chains and requires a fixed exponent for a fixed base. The scans of A XII on PDF 5–6 give repeated multiplication for literal exponents 1–7, squaring and reciprocal for other fixed exponents, and magnitude of the base for floating exponents. A XII returns zero for a zero base with a nonpositive exponent and for a fixed base of magnitude greater than one with a negative fixed exponent. | T-FLOAT |
 | DO and CONTINUE | M PDF 22–25 permits constants and fixed scalar variables as parameters, default step one, nested ranges with shared inclusive terminals, and transfers out. Terminal transfers bypass DO sequencing. A V qualifies exit-and-return by the absence of an intervening DO header or terminal. A VII requires the first statement in the range to be executable. M PDF 43–44 describes when an optimized storage cell retains its old contents or holds the first value past the limit after normal exit. The interpreter follows M PDF 24’s general source-level undefined-index rule. A XIII explicitly gives an undefined subscript index after normal exit and the current value after a transfer exit. | T-PARSE, T-SUM, T-CTRL |
 | Arithmetic IF and direct GO TO | M PDF 19–20 specifies direct transfers and selection by the arithmetic expression’s sign. A VI covers assigned GO TO, which remains deferred. M PDF 50 shows return from an outside routine directly to a shared terminal. | T-CTRL |
-| PRINT, FORMAT and STOP | M PDF 22, 27–31 and 33. PRINT takes a FORMAT label and a list of variables. I fields right-align decimal integers. The first record character supplies carriage control. A PDF 7 corrects A X by allowing the format end to terminate I/O when no items remain. Bare STOP displays zero at the console and terminates. | T-SUM, T-IO, D-PRINT |
+| READ, PRINT and FORMAT | M PDF 26–31 and 33. READ and PRINT transfer ordered lists using I, F, and E fields. Implied DOs can nest. Earlier input items can define subsequent subscripts or bounds. Hollerith fields preserve spaces and can be replaced by READ. Multi-record formats use slash and revert to the last group or the beginning. A PDF 7 corrects A X by allowing the format end to terminate I/O when the items are exhausted. The first printer record character supplies carriage control. | T-SUM, T-IO, D-PRINT |
+| STOP | M PDF 22 gives a bare STOP that displays zero at the console and terminates. | T-SUM, D-HALT |
 | Arrays | M PDF 12–13 and 37. DIMENSION must precede the first use of each array. Each array has one to three axes with unsigned fixed-point extents. A subscript is a constant or one fixed scalar with an optional constant multiplier and displacement. The first index varies fastest as 704 addresses decrease. A IX amends the whole-array formatted I/O shorthand in M PDF 27 to traverse that sequence in reverse. | T-ARRAY, T-IO, D-ARRAY |
 | Built-ins | M PDF 15 documents the baseline 14. A III adds FLOATF, XFIXF, SIGNF and XSIGNF. L PDF 1 lists the addenda among the initial shipment materials. Target all 18 on documentary evidence. The letter does not identify a revision of the surviving addenda or demonstrate the executable behavior of each entry. | T-FUNC |
 | Statement functions | A II and dated P2 PDF 14–15 both document them around release. Include them in Batch 9. P2 says they come first in the program, while A II sets the latest position before the first executable statement. Use A II for placement and verify mixed ordering against compiled evidence if available. | T-FUNC |
@@ -36,9 +38,10 @@ numbers below are one-based and include cover sheets.
 
 The appended correction to A X governs the project’s formatted I/O. Its
 precise distribution date is unverified. No April compiler run or bit-level
-arithmetic comparison was performed. Batch 8 owns device-independent FORMAT edge
-cases, and Batch 9 owns scan confirmation of extrema names and arity, conversion
-boundaries and function behavior against dated executable evidence.
+arithmetic or printer comparison was performed. T-IO verifies the documented
+field rules and identifies Linux I/O and rounding behavior in the compatibility
+decisions. Batch 9 owns scan confirmation of extrema names and arity,
+conversion boundaries and function behavior.
 
 ## Statement inventory
 
@@ -47,11 +50,11 @@ definition in A II. Bare and numbered STOP are listed separately to show scope.
 
 | Statements | Disposition |
 | --- | --- |
-| Arithmetic formula, DO, CONTINUE, bare STOP, FORMAT, PRINT | Initial forms in Batches 3–4. Batch 5 extends DO, Batches 6–7 extend arithmetic, and Batch 8 extends I/O |
+| Arithmetic formula, DO, CONTINUE, bare STOP, FORMAT, PRINT | Initial forms in Batches 3–4. Batch 5 extends DO, Batches 6–7 extend arithmetic, and Batch 8 implements decimal READ and PRINT |
 | Direct GO TO, arithmetic IF | Direct transfers and fixed-point IF implemented in Batch 5. Floating IF expressions implemented in Batch 7 |
 | Assigned GO TO, ASSIGN, computed GO TO, numbered STOP | Deferred. Select when a retained acceptance deck requires them |
 | SENSE LIGHT, IF (SENSE LIGHT), IF (SENSE SWITCH), IF ACCUMULATOR OVERFLOW, IF QUOTIENT OVERFLOW, IF DIVIDE CHECK, PAUSE | Deferred console and machine-state operations |
-| READ | Batch 8, formatted card stream |
+| READ | Implemented in Batch 8 with a separate formatted data stream |
 | PUNCH, READ INPUT TAPE, WRITE OUTPUT TAPE, READ TAPE, READ DRUM, WRITE TAPE, WRITE DRUM, END FILE, REWIND, BACKSPACE | Deferred peripheral operations |
 | DIMENSION | Fixed-point arrays implemented in Batch 6. Floating-point arrays implemented in Batch 7 |
 | EQUIVALENCE | Deferred storage association |

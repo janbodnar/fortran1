@@ -65,7 +65,6 @@ func TestDimensionAndSubscriptFailures(t *testing.T) {
 		{"DO terminal declaration", "      DO 10 I=1,2\n   10 DIMENSION IVEC(2)", "must identify an executable statement", source.MalformedSource, 1, 10},
 		{"declaration first in DO", "      DO 10 I=1,2\n      DIMENSION IVEC(2)\n   10 CONTINUE", "must be executable", source.MalformedSource, 2, 7},
 		{"array as DO bound", "      DIMENSION IVEC(2)\n      DO 10 I=1,IVEC\n   10 CONTINUE", "requires subscripts", source.MalformedSource, 2, 17},
-		{"whole-array PRINT", "      DIMENSION IVEC(2)\n      PRINT 20,IVEC\n   20 FORMAT(I4)", "whole-array PRINT", source.Unsupported, 2, 16},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
