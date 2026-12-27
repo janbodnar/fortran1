@@ -1,4 +1,4 @@
-// Package interpreter runs the initial fixed-point FORTRAN I subset.
+// Package interpreter runs the supported FORTRAN I forms.
 package interpreter
 
 import (
@@ -37,6 +37,10 @@ func execute(program *syntax.Program, printer io.Writer) error {
 			if err != nil {
 				return err
 			}
+			value, err = assignmentValue(op, value)
+			if err != nil {
+				return err
+			}
 			target, err := variables.locate(op.Target)
 			if err != nil {
 				return err
@@ -69,7 +73,7 @@ func execute(program *syntax.Program, printer io.Writer) error {
 				return err
 			}
 			format := program.Formats[op.Format.Value]
-			record, err := integerRecord(value, format.Width)
+			record, err := integerRecord(int64(value), format.Width)
 			if err != nil {
 				return &source.Diagnostic{
 					Position: instruction.Position, Kind: source.RuntimeFailure, Message: err.Error(),
@@ -89,7 +93,7 @@ func execute(program *syntax.Program, printer io.Writer) error {
 	return fmt.Errorf("instruction sequence fell through its last statement")
 }
 
-func arithmeticTarget(op *syntax.ArithmeticIf, value int64) syntax.Branch {
+func arithmeticTarget(op *syntax.ArithmeticIf, value float64) syntax.Branch {
 	switch {
 	case value < 0:
 		return op.Targets[0]

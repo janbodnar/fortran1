@@ -2,7 +2,7 @@
 
 [Specification](../fortran1-spec.md) · [Batch plan](../batches.md)
 
-T-EVID, T-CARD, T-PARSE, T-FIX, T-SUM, T-CTRL and T-ARRAY passed. Retain these IDs as tests are added. Link each row
+T-EVID, T-CARD, T-PARSE, T-FIX, T-SUM, T-CTRL, T-ARRAY and T-FLOAT passed. Retain these IDs as tests are added. Link each row
 to concrete test names, source pages or decision IDs and verification results.
 Mark historical expectations and Linux conventions separately in each group.
 
@@ -15,7 +15,7 @@ Mark historical expectations and Linux conventions separately in each group.
 | 4 | R-SUM | T-SUM | SUM-01 intermediate sums, record bytes, visible line, stdout, stderr and status | Passed |
 | 5 | R-CTRL | T-CTRL | Arithmetic IF, direct GO TO, nested DO, terminal sequencing, exit and return, and index state | Passed |
 | 6 | R-ARRAY | T-ARRAY | Array layout, restricted subscripts, dimensions and bounds | Passed |
-| 7 | R-FLOAT | T-FLOAT | Both modes, assignment conversions, rounding and exponent rules | Planned |
+| 7 | R-FLOAT | T-FLOAT | Both modes, assignment conversions, rounding and exponent rules | Passed |
 | 8 | R-IO | T-IO | READ, PRINT, array transfer, carriage control and format termination | Planned |
 | 9 | R-FUNC | T-FUNC | Function inventory, dispatch, names, modes, arity and results | Planned |
 | 10 | R-DECK | T-DECK | Provenance, independent output comparisons and regression cases | Planned |
@@ -161,6 +161,41 @@ go vet ./...
 go build -o ./fortran1 ./cmd/fortran1
 check_dir=$(mktemp -d)
 for deck in sum negative-sum control arrays; do
+    ./fortran1 run "testdata/original/$deck.deck" > "$check_dir/$deck.stdout" 2> "$check_dir/$deck.stderr" &&
+        cmp "testdata/original/$deck.stdout" "$check_dir/$deck.stdout" &&
+        test ! -s "$check_dir/$deck.stderr" || exit 1
+done
+git diff --check
+```
+
+## Batch 7 checks
+
+[Numeric tests](../internal/float704/float_test.go) cover decimal rounding
+without an intermediate binary64 rounding, even and odd ties, the
+normalized endpoints, underflow, overflow on rounding carry, zero, and
+division by zero. A separate exact rational calculation of 1.1⁴ gave
+49127043/33554432 for a literal exponent and 98254087/67108864 for a
+variable exponent after rounding each multiply. The floating-exponent
+test compares against √2 within one 704 unit in the last place.
+
+[Syntax tests](../internal/syntax/floating_test.go) cover numeric spelling,
+mode errors, powers, and fixed-only DO parameters and I-format items.
+[Interpreter tests](../internal/interpreter/floating_test.go) cover
+both assignment conversions, floating arrays and IF, exponent classes,
+truncation near the fixed endpoints, and runtime failure positions.
+
+FLOAT-01 exercises the three IF branches and printed
+`20 20 20 20 36 0a 20 20 20 2d 33 0a 20 20 20 20 37 0a`.
+All five checked decks matched their stdout fixtures with empty stderr
+and status 0. The comparison uses the documented host model.
+
+```sh
+go test -count=1 -timeout=30s ./...
+go vet ./...
+go build -o ./fortran1 ./cmd/fortran1
+check_dir=$(mktemp -d)
+trap 'rm -rf "$check_dir"' EXIT
+for deck in sum negative-sum control arrays floating; do
     ./fortran1 run "testdata/original/$deck.deck" > "$check_dir/$deck.stdout" 2> "$check_dir/$deck.stderr" &&
         cmp "testdata/original/$deck.stdout" "$check_dir/$deck.stdout" &&
         test ! -s "$check_dir/$deck.stderr" || exit 1

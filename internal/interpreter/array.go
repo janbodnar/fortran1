@@ -27,7 +27,7 @@ func (s storage) locate(variable *syntax.Variable) (*cell, error) {
 			if err != nil {
 				return nil, err
 			}
-			value += int64(sub.Scale) * index
+			value += int64(sub.Scale) * int64(index)
 		}
 		if value < 1 || value > int64(axis.Extent) {
 			return nil, &source.Diagnostic{

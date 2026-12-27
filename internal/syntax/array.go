@@ -134,9 +134,6 @@ func (s *symbolTable) declare(program *Program, decl dimension) error {
 	if _, used := s.slots[v.Name]; used {
 		return invalid(v.Position, "DIMENSION for %s must precede its first use", v.Name)
 	}
-	if !fixedName(v.Name) {
-		return unavailable(v.Position, "floating-point array "+v.Name)
-	}
 	layout := &Array{Name: v.Name, Base: program.ArrayCells, Size: 1}
 	for _, extent := range decl.extents {
 		if extent.Value == 0 {

@@ -13,7 +13,7 @@ runnable Linux release candidate for the summation example.
 | 4 | Fixed-point execution and minimal printer runtime ★ | Yes |
 | 5 | Arithmetic IF, GO TO and DO semantics | Yes |
 | 6 | Arrays, DIMENSION and storage layout | Yes |
-| 7 | Floating-point arithmetic and conversions ★ | No |
+| 7 | Floating-point arithmetic and conversions ★ | Yes |
 | 8 | Formatted input and expanded output | No |
 | 9 | Built-ins, statement functions and library routines | No |
 | 10 | Historical programs and acceptance tests | No |
@@ -104,7 +104,7 @@ then publish the repository to GitHub.
 
 **Done when** · Verify cited boundary cases, conversion order, rounding, overflow, underflow, zero and mixed-mode errors. Record tolerances and numerical departures for each approximation.
 
-**Verification** · T-FLOAT.
+**Verification** · T-FLOAT passed. See the [Batch 7 checks](docs/requirements.md#batch-7-checks).
 
 ## Batch 8 — Formatted input and expanded output
 

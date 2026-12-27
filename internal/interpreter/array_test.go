@@ -40,12 +40,12 @@ func TestArrayStorageOrder(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		target.store(int64(assign.Value.(syntax.Literal).Value), true)
+		target.store(float64(assign.Value.(syntax.Literal).Value), true)
 	}
 	cube := memory.arrayCells(program.Arrays[0])
 	vector := memory.arrayCells(program.Arrays[1])
 	var wantCube [24]cell
-	for offset, value := range map[int]int64{1: 1, 2: 2, 6: 3, 23: 4} {
+	for offset, value := range map[int]float64{1: 1, 2: 2, 6: 3, 23: 4} {
 		wantCube[offset].store(value, true)
 	}
 	wantVector := [2]cell{{value: 5, defined: true, version: 1}, {}}

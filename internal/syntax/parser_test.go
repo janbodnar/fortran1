@@ -69,10 +69,8 @@ func TestStatementClassification(t *testing.T) {
 			t.Fatalf("%s classified as %+v", deck, stmt)
 		}
 	}
-	requireFailure(t, "      DO10I=1\n      STOP", source.Unsupported, 1, 7, "floating-point variable DO10I")
-	requireFailure(t, "      DO10I=1.5\n      STOP", source.Unsupported, 1, 13, "floating-point literal")
+	parse(t, "      DO10I=1.5\n      PRINTX=1\n      STOP")
 	requireFailure(t, "      I=XABSF(1+2)\n      STOP", source.Unsupported, 1, 14, "function call XABSF")
-	requireFailure(t, "      PRINTX=1\n      STOP", source.Unsupported, 1, 7, "floating-point variable PRINTX")
 	requireFailure(t, "      FORMAT(I5)=1\n      STOP", source.MalformedSource, 1, 7, "DIMENSION for FORMAT")
 
 	program := parse(t, "      DO10I=1,1\n   10 CONTINUE\n      STOP")
@@ -155,8 +153,6 @@ func TestGrammarFailures(t *testing.T) {
 		{"      I=000001\n      STOP", "five digits", source.MalformedSource, 1, 14},
 		{"      I=1+\n     1   -2\n      STOP", "expected an unsigned integer", source.MalformedSource, 2, 10},
 		{"      I=(1+2\n      STOP", "expected ')'", source.MalformedSource, 1, 13},
-		{"      I=J+A\n      STOP", "floating-point variable A", source.Unsupported, 1, 11},
-		{"      I=2**3\n      STOP", "exponentiation", source.Unsupported, 1, 10},
 		{"      FORMAT(I3)\n      STOP", "requires a statement label", source.MalformedSource, 1, 7},
 		{"    1 FORMAT(I121)\n      STOP", "width must be", source.MalformedSource, 1, 15},
 		{"    1 FORMAT(I0)\n      STOP", "width must be", source.MalformedSource, 1, 15},

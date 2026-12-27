@@ -51,7 +51,6 @@ func TestDimensionAndSubscriptFailures(t *testing.T) {
 		{"four dimensions", "      DIMENSION IMAT(1,2,3,4)", "at most three dimensions", source.MalformedSource, 1, 28},
 		{"huge product", "      DIMENSION IMAT(32767,32767,32767)", "array storage limit", source.MalformedSource, 1, 28},
 		{"aggregate cells", "      DIMENSION IMAT(128,256),IVEC(1)", "array storage limit", source.MalformedSource, 1, 36},
-		{"floating array", "      DIMENSION A(2)", "floating-point array", source.Unsupported, 1, 17},
 		{"reserved suffix", "      DIMENSION IMATF(2)", "cannot end in F", source.MalformedSource, 1, 17},
 		{"wrong rank", "      DIMENSION IMAT(2,3)\n      IMAT(1)=2", "requires 2 subscripts", source.MalformedSource, 2, 7},
 		{"bare array", "      DIMENSION IVEC(2)\n      I=IVEC", "requires subscripts", source.MalformedSource, 2, 9},

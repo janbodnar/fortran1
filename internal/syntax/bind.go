@@ -71,7 +71,13 @@ func bind(statements []statement) (*Program, error) {
 			if err := symbols.reference(op.Value); err != nil {
 				return nil, err
 			}
+			if op.Value.Mode() != Fixed {
+				return nil, invalid(op.Value.Position, "I FORMAT requires a fixed-point PRINT item")
+			}
 		case *Loop:
+			if op.Index.Mode() != Fixed {
+				return nil, invalid(op.Index.Position, "DO index %s must be fixed-point", op.Index.Name)
+			}
 			if err := symbols.variable(op.Index); err != nil {
 				return nil, err
 			}
@@ -79,6 +85,9 @@ func bind(statements []statement) (*Program, error) {
 				return nil, err
 			}
 			for _, operand := range op.parameters() {
+				if v, ok := operand.(*Variable); ok && v.Mode() != Fixed {
+					return nil, invalid(v.Position, "DO parameter %s must be fixed-point", v.Name)
+				}
 				if err := symbols.expression(operand); err != nil {
 					return nil, err
 				}
@@ -186,14 +195,9 @@ type symbolTable struct {
 	arrays map[string]*Array
 }
 
-func fixedName(name string) bool { return name[0] >= 'I' && name[0] <= 'N' }
-
 func (s *symbolTable) variable(v *Variable) error {
 	if s.arrays[v.Name] != nil {
 		return invalid(v.Position, "array %s requires subscripts here", v.Name)
-	}
-	if !fixedName(v.Name) {
-		return unavailable(v.Position, "floating-point variable "+v.Name)
 	}
 	slot, exists := s.slots[v.Name]
 	if !exists {
@@ -220,7 +224,7 @@ func (s *symbolTable) reference(v *Variable) error {
 		if sub.Index == nil {
 			continue
 		}
-		if !fixedName(sub.Index.Name) {
+		if sub.Index.Mode() != Fixed {
 			return invalid(sub.Index.Position, "subscript variable %s must be fixed-point", sub.Index.Name)
 		}
 		if err := s.variable(sub.Index); err != nil {
@@ -238,12 +242,28 @@ func (s *symbolTable) expression(value Expression) error {
 	case Unary:
 		return s.expression(value.Operand)
 	case Binary:
-		if err := s.expression(value.Left); err != nil {
+		if err := s.operands(value.Left, value.Right); err != nil {
 			return err
 		}
-		return s.expression(value.Right)
+		if value.Left.Mode() != value.Right.Mode() {
+			return invalid(value.Position, "mixed fixed-point and floating-point operands for %c", value.Operator)
+		}
+	case Power:
+		if err := s.operands(value.Base, value.Exponent); err != nil {
+			return err
+		}
+		if value.Base.Mode() == Fixed && value.Exponent.Mode() == Floating {
+			return invalid(value.Position, "a fixed-point base requires a fixed-point exponent")
+		}
 	}
 	return nil
+}
+
+func (s *symbolTable) operands(left, right Expression) error {
+	if err := s.expression(left); err != nil {
+		return err
+	}
+	return s.expression(right)
 }
 
 func invalid(at source.Position, format string, args ...any) error {

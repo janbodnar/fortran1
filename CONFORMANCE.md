@@ -6,6 +6,7 @@ numbers below are one-based and include cover sheets.
 | ID | Source | Use |
 | --- | --- | --- |
 | M | [IBM programmer’s reference manual, October 15, 1956](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf) | Baseline language, machine conventions and worked examples |
+| H | [IBM 704 Manual of Operation](https://www.ibiblio.org/apollo/Documents/IBM704ElectronicDataProcessingMachineManualOfOperation.pdf#page=8) | PDF 8 describes the floating word. PDF 21–23 describes floating instructions and indicators |
 | A | [IBM addenda and appended correction, undated surviving copy](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf) | Amendments II–XIII and corrected FORMAT termination |
 | P1 | [Introductory Programmer’s Manual, Section I, March 20, 1957](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Intro-Section_I.pdf) | Introductory language and examples |
 | P2 | [Introductory Programmer’s Manual, Section II, April 10, 1957](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Intro-Section_II.pdf) | Statement-function example and placement rules, PDF 14–15 |
@@ -23,6 +24,8 @@ numbers below are one-based and include cover sheets.
 | Names and numbers | M PDF 11–12. Fixed names begin I through N and contain up to six alphanumerics. Unsigned fixed constants have one to five decimal digits and value below 32768. The manual permits unsigned fixed constants as statement numbers. | T-PARSE, T-FIX |
 | Expressions and assignment | M PDF 16–18. Group multiplicative operators before additive operators and associate equal precedence leftward. An unparenthesized right operand cannot begin with a sign. An arithmetic formula replaces its destination. A IV clarifies fixed-to-floating assignment, while A XII expands exponent cases. | T-PARSE, T-FIX, T-FLOAT |
 | Fixed arithmetic | M PDF 41 gives arithmetic modulo 32768. M PDF 42 documents signed magnitude for fixed quantities and notes compiler reordering. The source-level rules do not determine exact intermediate truncation for every compiled expression. | T-FIX, D-FIX |
+| Floating arithmetic and conversion | M PDF 11–12 and 16–18 gives decimal constants, same-mode arithmetic, and floating-to-fixed truncation. A IV specifies fixed arithmetic before fixed-to-floating conversion. H PDF 8 gives the 27-bit fraction and the characteristic biased by 128. H PDF 21–23 describes the register operations and machine indicators. The source-level rounding and exception choices are specified in D-FLOAT. | T-FLOAT |
+| Powers | M PDF 16–17 places exponentiation first, excludes unparenthesized chains and requires a fixed exponent for a fixed base. The scans of A XII on PDF 5–6 give repeated multiplication for literal exponents 1–7, squaring and reciprocal for other fixed exponents, and magnitude of the base for floating exponents. A XII returns zero for a zero base with a nonpositive exponent and for a fixed base of magnitude greater than one with a negative fixed exponent. | T-FLOAT |
 | DO and CONTINUE | M PDF 22–25 permits constants and fixed scalar variables as parameters, default step one, nested ranges with shared inclusive terminals, and transfers out. Terminal transfers bypass DO sequencing. A V qualifies exit-and-return by the absence of an intervening DO header or terminal. A VII requires the first statement in the range to be executable. M PDF 43–44 describes when an optimized storage cell retains its old contents or holds the first value past the limit after normal exit. The interpreter follows M PDF 24’s general source-level undefined-index rule. A XIII explicitly gives an undefined subscript index after normal exit and the current value after a transfer exit. | T-PARSE, T-SUM, T-CTRL |
 | Arithmetic IF and direct GO TO | M PDF 19–20 specifies direct transfers and selection by the arithmetic expression’s sign. A VI covers assigned GO TO, which remains deferred. M PDF 50 shows return from an outside routine directly to a shared terminal. | T-CTRL |
 | PRINT, FORMAT and STOP | M PDF 22, 27–31 and 33. PRINT takes a FORMAT label and a list of variables. I fields right-align decimal integers. The first record character supplies carriage control. A PDF 7 corrects A X by allowing the format end to terminate I/O when no items remain. Bare STOP displays zero at the console and terminates. | T-SUM, T-IO, D-PRINT |
@@ -33,9 +36,7 @@ numbers below are one-based and include cover sheets.
 
 The appended correction to A X governs the project’s formatted I/O. Its
 precise distribution date is unverified. No April compiler run or bit-level
-arithmetic comparison was performed. For later implementation,
-Batch 7 owns exact floating-point
-rounding and exception behavior, Batch 8 owns device-independent FORMAT edge
+arithmetic comparison was performed. Batch 8 owns device-independent FORMAT edge
 cases, and Batch 9 owns scan confirmation of extrema names and arity, conversion
 boundaries and function behavior against dated executable evidence.
 
@@ -47,12 +48,12 @@ definition in A II. Bare and numbered STOP are listed separately to show scope.
 | Statements | Disposition |
 | --- | --- |
 | Arithmetic formula, DO, CONTINUE, bare STOP, FORMAT, PRINT | Initial forms in Batches 3–4. Batch 5 extends DO, Batches 6–7 extend arithmetic, and Batch 8 extends I/O |
-| Direct GO TO, arithmetic IF | Fixed-point forms implemented in Batch 5. Floating IF expression in Batch 7 |
+| Direct GO TO, arithmetic IF | Direct transfers and fixed-point IF implemented in Batch 5. Floating IF expressions implemented in Batch 7 |
 | Assigned GO TO, ASSIGN, computed GO TO, numbered STOP | Deferred. Select when a retained acceptance deck requires them |
 | SENSE LIGHT, IF (SENSE LIGHT), IF (SENSE SWITCH), IF ACCUMULATOR OVERFLOW, IF QUOTIENT OVERFLOW, IF DIVIDE CHECK, PAUSE | Deferred console and machine-state operations |
 | READ | Batch 8, formatted card stream |
 | PUNCH, READ INPUT TAPE, WRITE OUTPUT TAPE, READ TAPE, READ DRUM, WRITE TAPE, WRITE DRUM, END FILE, REWIND, BACKSPACE | Deferred peripheral operations |
-| DIMENSION | Fixed-point arrays implemented in Batch 6. Floating-point arrays in Batch 7 |
+| DIMENSION | Fixed-point arrays implemented in Batch 6. Floating-point arrays implemented in Batch 7 |
 | EQUIVALENCE | Deferred storage association |
 | FREQUENCY | Deferred compiler hint. Historical adaptations may omit it with a recorded justification |
 | Statement function | Batch 9 |

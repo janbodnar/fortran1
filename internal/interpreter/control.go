@@ -42,7 +42,7 @@ func (c *loopControl) start(loop *syntax.Loop) error {
 		delete(c.away, loop)
 	}
 	c.active = append(c.active, loopFrame{loop: loop, last: last, step: step})
-	c.variables.scalars[loop.Index.Slot].store(first, true)
+	c.variables.scalars[loop.Index.Slot].store(float64(first), true)
 	return nil
 }
 
@@ -51,8 +51,8 @@ func (c *loopControl) parameter(expr syntax.Expression, name string, minimum int
 	if err != nil {
 		return 0, err
 	}
-	if value >= minimum {
-		return value, nil
+	if int64(value) >= minimum {
+		return int64(value), nil
 	}
 	var at source.Position
 	switch expr := expr.(type) {
@@ -78,9 +78,9 @@ func (c *loopControl) advance(pc int) int {
 			break
 		}
 		index := &c.variables.scalars[frame.loop.Index.Slot]
-		next := index.value + frame.step
+		next := int64(index.value) + frame.step
 		if next <= frame.last {
-			index.store(next, true)
+			index.store(float64(next), true)
 			return frame.loop.Header + 1
 		}
 		index.store(0, false)

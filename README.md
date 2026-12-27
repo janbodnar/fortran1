@@ -32,16 +32,17 @@ cmp testdata/original/sum.stdout sum.actual
 
 ## Supported subset
 
-The interpreter reads fixed-column source cards and runs fixed-point
-assignments to scalars and array elements, arithmetic IF, direct GO TO,
-labeled DO with nesting and variable parameters, and bare STOP.
-DIMENSION declares one- to three-dimensional arrays. PRINT accepts one
-scalar or array element with a single integer FORMAT field. See the
+The interpreter reads fixed-column source cards and supports fixed-point
+and floating-point expressions, powers, and assignments to scalars and
+array elements. It runs arithmetic IF in either mode, direct GO TO, labeled
+DO with nesting and variable parameters, and bare STOP. DIMENSION declares
+one- to three-dimensional arrays. PRINT accepts one fixed-point scalar or
+array element with a single integer FORMAT field. See the
 [compatibility decisions](COMPATIBILITY.md).
 
 The CLI sends diagnostics to stderr. Source, runtime, and I/O failures use
 exit status 1. Usage errors use exit status 2. Subsequent batches cover
-floating point, broader I/O, and functions.
+broader I/O and functions.
 
 - [Implementation specification](fortran1-spec.md)
 - [Work batches](batches.md)

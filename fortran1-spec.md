@@ -116,18 +116,58 @@ Hollerith is available. [Manual, field widths](https://archive.computerhistory.o
 
 ## 5. Arithmetic and control
 
-Use D-FIX for the signed magnitude range, intermediate reduction,
-truncation, canonical zero and invalid operations. For floating point use
-D-FLOAT and resolve rounding, underflow and overflow in Batch 7. Specify exponentiation by operand mode and exponent
-class. Record any approximation and its error criterion per operation.
-Test exact record bytes independently of numerical tolerances.
+Variable names beginning I through N are fixed point. The remaining
+initial letters denote floating point, including for array elements.
+A floating constant requires a decimal point and at least one decimal
+digit. It may have an E exponent with an optional sign. A leading sign
+uses the ordinary expression rules. Addition, subtraction, multiplication
+and division each require operands of the same mode. A fixed scalar in a
+subscript and a fixed exponent on a floating base are valid. Arithmetic IF
+branches on the result in its original mode.
+[Manual, constants and variables](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=11)
+· [Manual, expressions](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=16)
 
-Infer variable mode from the initial letter. Check expression modes before
-assignment conversion. Cover functions, subscripts and exponents where the
-manual permits a different mode. Test the amended fixed-to-floating assignment
-with a quotient whose fractional part distinguishes conversion orders.
-[Manual, expressions](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=16)
-· [Addenda IV and XII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=3)
+Evaluate the right-hand side in its own mode before assignment conversion.
+A fixed result converts exactly to floating, so `A=7/2` assigns 3 and
+`A=7./2.` assigns 3.5. A floating result assigned to a fixed destination
+truncates toward zero after the floating calculation, so `I=-3.569`
+assigns −3. The host checks the range of the resulting integer.
+[Manual, arithmetic formulas](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=18)
+· [Addendum IV](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=3)
+
+Use D-FIX for signed magnitude and modulo 32768. Under D-FLOAT a nonzero
+value has magnitude `f × 2^e`, where `1/2 ≤ f < 1`, the fraction has 27
+bits and `−128 ≤ e ≤ 127`. The smallest magnitude is `2^-129` and the
+largest is `(1 − 2^-27) × 2^127`. Decimal parsing and basic operations
+round directly to those 27 bits before the exponent check. Underflow
+of a nonzero rounded result and overflow are diagnosed. Exact zero,
+including cancellation or a negative zero in source, becomes canonical
+zero. This is a source-level model. The 704 machine instructions use
+register-specific alignment and discarded or retained low bits and set
+machine flags on exceptions. The Linux interpreter uses nearest-even
+rounding and reports those exceptions directly.
+[IBM 704 floating-word format](https://www.ibiblio.org/apollo/Documents/IBM704ElectronicDataProcessingMachineManualOfOperation.pdf#page=8)
+· [IBM 704 machine arithmetic](https://www.ibiblio.org/apollo/Documents/IBM704ElectronicDataProcessingMachineManualOfOperation.pdf#page=22)
+
+Exponentiation binds more tightly than multiplication and division.
+Parentheses are required to nest powers or put a signed expression on
+the right of `**`. The result has the mode of the base. A fixed base
+requires a fixed exponent.
+
+| Exponent | Rule |
+| --- | --- |
+| Fixed literal 1 through 7 | Repeated multiplication. For a fixed base the equivalent modular result is exact under D-FIX |
+| Other fixed exponent | Multiply the applicable successive squares and take a reciprocal for negative exponents. A fixed base of magnitude greater than one returns zero for a negative exponent. Floating intermediates are rounded at each step with an extended exponent range until the result is checked |
+| Floating exponent | Compute the power of the base's magnitude using Go's binary64 power, then round and check the result as a 704 value |
+
+A zero base returns zero, including with a zero or negative exponent.
+The fixed and floating arithmetic tests compare exact results under the
+interpreter model for basic operations and powers with fixed exponents.
+For powers with floating exponents, the numeric check against √2 allows
+one 704 unit in the last place. This tolerance applies to the tested
+case and does not establish a bound against IBM's original power routine.
+[Manual, power grammar](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=17)
+· [Addendum XII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=5)
 
 Batch 5 adds these fixed-point control forms to §3.
 
@@ -173,21 +213,24 @@ transfer exit the same reference uses the preserved current value.
 
 ## 6. Arrays and formatted I/O
 
-Batch 6 extends the fixed-point grammar in §3 with declarations and element
-references.
+Batch 6 extends the grammar in §3 with declarations and element
+references. Batch 7 permits both variable modes in declarations and
+element references.
 
 ```text
 dimension   = "DIMENSION" declaration { "," declaration }
-declaration = fixedName "(" unsigned [ "," unsigned [ "," unsigned ] ] ")"
-reference   = fixedName [ "(" subscript [ "," subscript [ "," subscript ] ] ")" ]
+declaration = name "(" unsigned [ "," unsigned [ "," unsigned ] ] ")"
+reference   = name [ "(" subscript [ "," subscript [ "," subscript ] ] ")" ]
 subscript   = unsigned | [ unsigned "*" ] fixedName [ ("+" | "-") unsigned ]
+name        = letter { letter | digit }
 ```
 
 DIMENSION is non-executable and must precede the first use of every array
 it declares. An array name of four or more characters cannot end in F.
 Each reference supplies one subscript per declared axis. A variable in a
 subscript must be a fixed-point scalar. A reference can appear as an
-assignment target, expression factor or the single PRINT item.
+assignment target or expression factor. A fixed-point reference can
+also appear as the single I-format PRINT item.
 [Manual, variables and subscripts](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=12)
 · [Manual, DIMENSION](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=37)
 

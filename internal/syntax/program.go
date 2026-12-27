@@ -1,4 +1,4 @@
-// Package syntax parses and binds the initial fixed-point FORTRAN I subset.
+// Package syntax parses and binds the supported FORTRAN I forms.
 package syntax
 
 import "fortran1/internal/source"
@@ -77,12 +77,25 @@ type IntegerFormat struct {
 }
 
 type Expression interface {
+	Mode() Mode
 	expression()
 }
+
+type Mode uint8
+
+const (
+	Fixed Mode = iota
+	Floating
+)
 
 type Literal struct {
 	Position source.Position
 	Value    int
+}
+
+type FloatLiteral struct {
+	Position source.Position
+	Value    float64
 }
 
 type Variable struct {
@@ -106,10 +119,31 @@ type Binary struct {
 	Right    Expression
 }
 
-func (Literal) expression()   {}
-func (*Variable) expression() {}
-func (Unary) expression()     {}
-func (Binary) expression()    {}
+type Power struct {
+	Position source.Position
+	Base     Expression
+	Exponent Expression
+}
+
+func (Literal) expression()      {}
+func (FloatLiteral) expression() {}
+func (*Variable) expression()    {}
+func (Unary) expression()        {}
+func (Binary) expression()       {}
+func (Power) expression()        {}
+
+func (Literal) Mode() Mode      { return Fixed }
+func (FloatLiteral) Mode() Mode { return Floating }
+func (u Unary) Mode() Mode      { return u.Operand.Mode() }
+func (b Binary) Mode() Mode     { return b.Left.Mode() }
+func (p Power) Mode() Mode      { return p.Base.Mode() }
+
+func (v *Variable) Mode() Mode {
+	if v.Name[0] >= 'I' && v.Name[0] <= 'N' {
+		return Fixed
+	}
+	return Floating
+}
 
 // Non-executable cards retain their position for declaration ordering and
 // DO range validation.
