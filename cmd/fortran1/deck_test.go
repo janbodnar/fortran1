@@ -1,0 +1,137 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"os"
+	"strings"
+	"testing"
+	"testing/iotest"
+)
+
+const testdata = "../../testdata/"
+
+func TestDeckAcceptance(t *testing.T) {
+	decks := []struct {
+		id, path string
+		hasData  bool
+	}{
+		{"SUM-01", "original/sum", false},
+		{"NEG-01", "original/negative-sum", false},
+		{"CTRL-01", "original/control", false},
+		{"ARR-01", "original/arrays", false},
+		{"FLOAT-01", "original/floating", false},
+		{"IO-01", "original/formatted", true},
+		{"FUNC-01A", "adapted/gxxf", false},
+		{"MAX-01A", "adapted/largest", true},
+		{"SYM-01A", "adapted/symmetric", true},
+		{"ZET-01", "original/standards", false},
+	}
+	for _, deck := range decks {
+		t.Run(deck.id, func(t *testing.T) {
+			var data []byte
+			if deck.hasData {
+				data = readDeckFixture(t, deck.path+".data")
+			}
+			want := readDeckFixture(t, deck.path+".stdout")
+			var stdout bytes.Buffer
+			checkDeck(t, deck.path+".deck", bytes.NewReader(data), &stdout, "")
+			if !bytes.Equal(stdout.Bytes(), want) {
+				t.Fatalf("stdout = %q, want %q", stdout.Bytes(), want)
+			}
+		})
+	}
+}
+
+func TestRejectedDecks(t *testing.T) {
+	tests := []struct {
+		path, diagnostic, stdout string
+	}{
+		{"historical/largest.deck", ":4:7: unsupported feature: FREQUENCY statement outside the initial subset", ""},
+		{"historical/symmetric.fragment", ":1:7: unsupported feature: REWIND statement outside the initial subset", ""},
+		{"negative/missing-label.deck", ":4:13: malformed source: undefined branch label 90", ""},
+		{"negative/subscript-after-print.deck", ":4:21: runtime failure: subscript 1 of IVAL is 3, outside 1 through 2", " 7\n"},
+	}
+	for _, test := range tests {
+		t.Run(test.path, func(t *testing.T) {
+			var stdout bytes.Buffer
+			checkDeck(t, test.path, strings.NewReader(""), &stdout, test.diagnostic)
+			if stdout.String() != test.stdout {
+				t.Fatalf("stdout = %q, want %q", stdout.String(), test.stdout)
+			}
+		})
+	}
+}
+
+func TestDeckRepeatedRuns(t *testing.T) {
+	// Use different data and include a failed transfer before retrying the
+	// same deck in the same CLI process.
+	const path = "adapted/largest.deck"
+	data := string(readDeckFixture(t, "adapted/largest.data"))
+	want := string(readDeckFixture(t, "adapted/largest.stdout"))
+	lastCard := strings.LastIndex(strings.TrimSuffix(data, "\n"), "\n") + 1
+	truncated := data[:lastCard]
+	runs := []struct {
+		data, stdout, diagnostic string
+	}{
+		{data, want, ""},
+		{truncated, "", ":4:7: runtime failure: data EOF before card 3"},
+		{"X15\n", "", `:4:7: runtime failure: data card 1, column 1: invalid decimal integer (I3 field "X15")`},
+		{"  2\n  1250   125\n", "1THE LARGEST OF THESE   2 NUMBERS IS   12.50\n", ""},
+		{data, want, ""},
+	}
+	for i, test := range runs {
+		var stdout bytes.Buffer
+		checkDeck(t, path, strings.NewReader(test.data), &stdout, test.diagnostic)
+		if stdout.String() != test.stdout {
+			t.Fatalf("run %d stdout = %q, want %q", i+1, stdout.String(), test.stdout)
+		}
+	}
+}
+
+func TestDeckStreamFailures(t *testing.T) {
+	t.Run("reader", func(t *testing.T) {
+		input := iotest.ErrReader(errors.New("card reader disconnected"))
+		var stdout bytes.Buffer
+		checkDeck(t, "adapted/largest.deck", input, &stdout,
+			":4:7: host I/O failure: read data card: card reader disconnected")
+		if stdout.Len() != 0 {
+			t.Fatalf("unexpected stdout %q", stdout.String())
+		}
+	})
+	t.Run("printer", func(t *testing.T) {
+		checkDeck(t, "original/sum.deck", strings.NewReader(""), failingPrinter{},
+			":5:7: host I/O failure: write printer record: printer disconnected")
+	})
+}
+
+type failingPrinter struct{}
+
+func (failingPrinter) Write([]byte) (int, error) {
+	return 0, errors.New("printer disconnected")
+}
+
+func checkDeck(t *testing.T, path string, input io.Reader, stdout io.Writer, diagnostic string) {
+	t.Helper()
+	var stderr bytes.Buffer
+	deckPath := testdata + path
+	code := run([]string{"run", deckPath}, input, stdout, &stderr)
+	wantCode, wantStderr := 0, ""
+	if diagnostic != "" {
+		wantCode, wantStderr = 1, deckPath+diagnostic+"\n"
+	}
+	if code != wantCode || stderr.String() != wantStderr {
+		t.Fatalf("%s exit = %d and stderr = %q, want exit %d and stderr %q",
+			path, code, stderr.String(), wantCode, wantStderr)
+	}
+}
+
+func readDeckFixture(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(testdata + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}

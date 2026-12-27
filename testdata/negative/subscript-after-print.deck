@@ -1,0 +1,6 @@
+      DIMENSION IVAL(2)
+      IVAL(1)=7
+      PRINT 10,IVAL(1)
+      PRINT 10,IVAL(3)
+   10 FORMAT(I2)
+      STOP

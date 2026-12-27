@@ -1,0 +1,14 @@
+      DIMENSION A(3,3)
+      READ 1,N
+    1 FORMAT(I1)
+      READ 2,((A(I,J),J=1,N),I=1,N)
+    2 FORMAT(3F6.2)
+      DO 3 I = 1,N
+      DO 3 J = 1,N
+      IF(A(I,J)-A(J,I)) 3,20,3
+    3 CONTINUE
+      STOP
+   20 IF(I-J) 21,3,21
+   21 PRINT 4,I,J,A(I,J)
+      GO TO 3
+    4 FORMAT(1H ,2I3,F7.2)

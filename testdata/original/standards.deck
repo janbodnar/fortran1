@@ -1,0 +1,12 @@
+      DIMENSION ISQ(5)
+      ISUM = 0
+      DO 10 I = 1,5
+      ISQ(I) = I**2
+      ICUBE = ISQ(I)*I
+      PRINT 20,I,ISQ(I),ICUBE
+      ISUM = ISUM+ISQ(I)
+   10 CONTINUE
+      PRINT 30,ISUM
+   20 FORMAT(1H ,I5,2I8)
+   30 FORMAT(4H SUM,I6)
+      STOP

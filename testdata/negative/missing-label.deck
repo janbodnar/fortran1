@@ -1,0 +1,5 @@
+      I=1
+      PRINT 10,I
+   10 FORMAT(I2)
+      GO TO 90
+      STOP

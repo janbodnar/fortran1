@@ -2,7 +2,7 @@
 
 [Specification](../fortran1-spec.md) · [Batch plan](../batches.md)
 
-T-EVID, T-CARD, T-PARSE, T-FIX, T-SUM, T-CTRL, T-ARRAY, T-FLOAT, T-IO and T-FUNC passed. Retain these IDs as tests are added. Link each row
+T-EVID, T-CARD, T-PARSE, T-FIX, T-SUM, T-CTRL, T-ARRAY, T-FLOAT, T-IO, T-FUNC and T-DECK passed. Retain these IDs as tests are added. Link each row
 to concrete test names, source pages or decision IDs and verification results.
 Mark historical expectations and Linux conventions separately in each group.
 
@@ -18,7 +18,7 @@ Mark historical expectations and Linux conventions separately in each group.
 | 7 | R-FLOAT | T-FLOAT | Both modes, assignment conversions, rounding and exponent rules | Passed |
 | 8 | R-IO | T-IO | READ, PRINT, array transfer, carriage control and format termination | Passed |
 | 9 | R-FUNC | T-FUNC | Built-in and tape signatures, statement-function binding, call scope and numeric results | Passed |
-| 10 | R-DECK | T-DECK | Provenance, independent output comparisons and regression cases | Planned |
+| 10 | R-DECK | T-DECK | Historical transcriptions and adaptations, independent output, repeat runs and failures | Passed |
 | 11 | R-RELEASE | T-RELEASE | Fresh build, documented command examples and coverage audit | Planned |
 
 ## Batch 1 checks
@@ -267,5 +267,52 @@ trap 'rm -rf "$check_dir"' EXIT
 ./fortran1 run testdata/adapted/gxxf.deck > "$check_dir/gxxf.stdout" 2> "$check_dir/gxxf.stderr" &&
     cmp testdata/adapted/gxxf.stdout "$check_dir/gxxf.stdout" &&
     test ! -s "$check_dir/gxxf.stderr"
+git diff --check
+```
+
+## Batch 10 checks
+
+The [deck inventory](../testdata/examples.md) records the source listing,
+input cards, changes, and independent derivation for each adaptation.
+MAX-01A matches the October 1956 manual’s carriage-control and print-wheel
+layout. SYM-01A produces the ordered triples described by the original tape
+algorithm. FUNC-01A retains the two April 1957 primer formulas and matches
+their numerical result after substitution. The available IBM sources
+describe the listings and output layout. The expected records in this
+repository are derived from those sources and the supplied test inputs.
+
+[CLI deck tests](../cmd/fortran1/deck_test.go) cover all ten runnable
+fixtures with exact stdout, empty stderr and exit 0. The suite also checks
+positioned diagnostics from the two unadapted historical inputs and the
+two [negative decks](../testdata/negative). A missing branch label
+prevents an earlier PRINT from running. A bad subscript during execution
+preserves the record already printed. Additional tests cover failed
+data and printer streams, invalid numeric input, and EOF partway
+through MAX-01A. The same CLI process reruns MAX-01A after those data
+errors, including a different input that gives 12.50, then reproduces
+the original output. The built executable also returned status 1 for
+data EOF, an output redirected to `/dev/full`, and a closed stdout pipe.
+
+The ZetCode comparison used the article’s FORTRAN 66 and Fortran 2018
+sources with GNU Fortran 13.2.0. Their stdout and the visible 704 columns
+matched byte for byte. The modern compiler is needed only for repeating
+that comparison. [ZetCode source and published output](https://zetcode.com/fortran/standards/)
+
+Run the executable against all successful fixtures with these commands.
+
+```sh
+go test -count=1 -timeout=30s ./...
+go vet ./...
+check_dir=$(mktemp -d)
+trap 'rm -rf "$check_dir"' EXIT
+go build -o "$check_dir/fortran1" ./cmd/fortran1
+for source in testdata/original/*.deck testdata/adapted/*.deck; do
+    stem=${source%.deck}
+    data=/dev/null
+    if [ -f "$stem.data" ]; then data=$stem.data; fi
+    "$check_dir/fortran1" run "$source" < "$data" > "$check_dir/actual" 2> "$check_dir/stderr" &&
+        cmp "$stem.stdout" "$check_dir/actual" &&
+        test ! -s "$check_dir/stderr" || exit 1
+done
 git diff --check
 ```
