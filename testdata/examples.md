@@ -1,0 +1,45 @@
+# Deck inventory
+
+Keep historical transcriptions, adaptations and original decks in separate
+directories under testdata. Each entry needs an ID, origin, source location,
+date and compiler if known, dependencies, expected result and evidence,
+adaptations, status and test ID. Give adaptations their own IDs linked to
+the untouched source. Record deferred examples and the reason.
+
+| ID | Class | Origin and dependencies | Expected result | Status |
+| --- | --- | --- | --- | --- |
+| SUM-01 | Original | [Project brief](../preliminary.md), fixed assignment, DO, CONTINUE, PRINT, FORMAT and STOP | Sum of 1 through 5 is 15. [Record derivation](../fortran1-spec.md#4-first-acceptance-deck) | Source and expected bytes verified for T-EVID. CLI run scheduled for T-SUM |
+| MAX-01 | Historical candidate | [IBM largest-value example](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=48), arrays, arithmetic IF, formatted I/O | Compare maximum and printed fields against the worked example | Batch 10 adaptation candidate. Omit the FREQUENCY hint and use bare STOP unless numbered STOP is supported. Requires implied DO input and I, F, H and slash formats |
+
+| SYM-01 | Historical candidate | [IBM example with exit and return from a DO nest](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=50) | Records symmetric off-diagonal matrix elements | Deferred because the original writes binary tape. Candidate for a separately identified PRINT adaptation in Batch 10 |
+| FUNC-01 | Historical fragment | [GXXF in IBM’s April introductory manual](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Intro-Section_II.pdf#page=14) | Evaluate against direct substitution of the actual argument into the defining expression | Batch 9 adaptation candidate. Supply inputs and PRINT in a separate deck. SQRTF is on the documented April tape |
+| ZET-01 | Tutorial companion | [ZetCode standards comparison](https://zetcode.com/fortran/standards/) | Match numerical results common to the historical and modern forms | Select the dataset and document changes with Batch 10. SUM-01 is the first historical-language companion |
+
+## SUM-01
+
+Preserve the leading spaces. Labels end in column 5. The statement field
+begins in column 7. The checked [source deck](original/sum.deck) and
+[expected stdout](original/sum.stdout) are the fixtures for Batch 4.
+
+```text
+      ISUM = 0
+      DO 10 I = 1, 5
+      ISUM = ISUM + I
+   10 CONTINUE
+      PRINT 20, ISUM
+   20 FORMAT (I5)
+      STOP
+```
+
+Batch 10 records actual outcomes for the selected examples.
+Keep supplied data cards and expected printer records alongside each deck.
+
+| Card | Columns 1–5 | Column 6 | Statement field and check |
+| --- | --- | --- | --- |
+| 1 | Blank | Blank | ISUM is fixed point and receives zero |
+| 2 | Blank | Blank | DO refers forward to 10, with I fixed and bounds 1 and 5 |
+| 3 | Blank | Blank | Both operands of the addition are fixed. ISUM and I are initialized |
+| 4 | 10 | Blank | CONTINUE is the inclusive terminal. The sum after its fifth execution is 15 |
+| 5 | Blank | Blank | PRINT lists one fixed variable and refers forward to 20 |
+| 6 | 20 | Blank | I5 consumes the one item. The FORMAT is skipped in execution sequencing |
+| 7 | Blank | Blank | Bare STOP is the final executable statement |
