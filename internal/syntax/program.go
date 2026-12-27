@@ -1,0 +1,95 @@
+// Package syntax parses and binds the initial fixed-point FORTRAN I subset.
+package syntax
+
+import "fortran1/internal/source"
+
+// Program is ready for execution. Variable slots index Symbols and DO
+// terminals index Instructions. FORMAT labels index the separate Formats table.
+type Program struct {
+	Instructions []Instruction
+	Formats      map[int]IntegerFormat
+	Symbols      []string
+}
+
+type Instruction struct {
+	Position source.Position
+	Label    *source.Label
+	Op       Operation
+}
+
+type Operation interface {
+	operation()
+}
+
+type Assignment struct {
+	Target *Variable
+	Value  Expression
+}
+
+type Loop struct {
+	Terminal source.Label
+	Index    *Variable
+	First    Literal
+	Last     Literal
+	End      int
+}
+
+type Print struct {
+	Format source.Label
+	Value  *Variable
+}
+
+type Continue struct{}
+type Stop struct{}
+
+func (*Assignment) operation() {}
+func (*Loop) operation()       {}
+func (*Print) operation()      {}
+func (Continue) operation()    {}
+func (Stop) operation()        {}
+
+type IntegerFormat struct {
+	Position      source.Position
+	WidthPosition source.Position
+	Width         int
+}
+
+type Expression interface {
+	expression()
+}
+
+type Literal struct {
+	Position source.Position
+	Value    int
+}
+
+type Variable struct {
+	Position source.Position
+	Name     string
+	Slot     int
+}
+
+type Unary struct {
+	Position source.Position
+	Operator byte
+	Operand  Expression
+}
+
+type Binary struct {
+	Position source.Position
+	Operator byte
+	Left     Expression
+	Right    Expression
+}
+
+func (Literal) expression()   {}
+func (*Variable) expression() {}
+func (Unary) expression()     {}
+func (Binary) expression()    {}
+
+// FORMAT remains in card order until the resolver validates the first
+// statement in every DO range.
+type statement struct {
+	Instruction
+	format *IntegerFormat
+}

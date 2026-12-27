@@ -8,9 +8,9 @@ runnable Linux release candidate for the summation example.
 | Batch | Topic | Finished |
 | --- | --- | --- |
 | 1 | Sources, grammar and decisions ★ | Yes |
-| 2 | Go project, card reader and lexer | No |
-| 3 | Parser, syntax tree and label resolution ★ | No |
-| 4 | Fixed-point execution and minimal printer runtime ★ | No |
+| 2 | Go project, card reader and lexer | Yes |
+| 3 | Parser, syntax tree and label resolution ★ | Yes |
+| 4 | Fixed-point execution and minimal printer runtime ★ | Yes |
 | 5 | Arithmetic IF, GO TO and DO semantics | No |
 | 6 | Arrays, DIMENSION and storage layout | No |
 | 7 | Floating-point arithmetic and conversions ★ | No |
@@ -50,7 +50,7 @@ runnable Linux release candidate for the summation example.
 
 **Done when** · Check column boundaries, comments, sequence fields, continuation limits, significant blanks, short cards, CRLF and bad input. Errors on a continuation point to the original card and column.
 
-**Verification** · T-CARD.
+**Verification** · T-CARD passed. See the [Batch 2 checks](docs/requirements.md#batch-2-checks).
 
 ## Batch 3 — Parser, syntax tree and label resolution ★
 
@@ -60,7 +60,7 @@ runnable Linux release candidate for the summation example.
 
 **Done when** · SUM-01 parses and binds. A legal assignment beginning with DO remains an assignment. Duplicate, absent and wrong-kind labels fail before execution. Check the last executable statement independently of trailing formats.
 
-**Verification** · T-PARSE.
+**Verification** · T-PARSE passed. See the [Batch 3 checks](docs/requirements.md#batch-3-checks).
 
 ## Batch 4 — Fixed-point execution and minimal printer runtime ★
 
@@ -70,7 +70,11 @@ runnable Linux release candidate for the summation example.
 
 **Done when** · Verify all five partial sums and the exact stdout, stderr and status in §4. Exercise a second deck with different bounds, field padding, sign, narrow fields, arithmetic boundaries, division and failed writes.
 
-**Verification** · T-FIX and T-SUM.
+**Verification** · T-FIX and T-SUM passed. See the [Batch 4 checks](docs/requirements.md#batch-4-checks).
+
+**GitHub publication** · After Batch 4 passes, add the build and summation
+commands and expected output to the README. Verify them from a clean checkout,
+then publish the repository to GitHub.
 
 ## Batch 5 — Arithmetic IF, GO TO and DO semantics
 

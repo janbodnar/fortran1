@@ -8,7 +8,8 @@ the untouched source. Record deferred examples and the reason.
 
 | ID | Class | Origin and dependencies | Expected result | Status |
 | --- | --- | --- | --- | --- |
-| SUM-01 | Original | [Project brief](../preliminary.md), fixed assignment, DO, CONTINUE, PRINT, FORMAT and STOP | Sum of 1 through 5 is 15. [Record derivation](../fortran1-spec.md#4-first-acceptance-deck) | Source and expected bytes verified for T-EVID. CLI run scheduled for T-SUM |
+| SUM-01 | Original | [Project brief](../preliminary.md), fixed assignment, DO, CONTINUE, PRINT, FORMAT and STOP | Sum of 1 through 5 is 15. [Record derivation](../fortran1-spec.md#4-first-acceptance-deck) | T-EVID, T-CARD, T-PARSE, and T-SUM passed. The CLI produced `20 20 20 31 35 0a`, empty stderr, and status 0 |
+| NEG-01 | Original | [Batch 4 test deck](original/negative-sum.deck), same subset as SUM-01 with different bounds and field width | `0 - 3 - 4 - 5 - 6 = -18`. [Width-six record and LF](original/negative-sum.stdout) | T-FIX passed. The CLI produced `20 20 20 2d 31 38 0a`, empty stderr, and status 0 |
 | MAX-01 | Historical candidate | [IBM largest-value example](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=48), arrays, arithmetic IF, formatted I/O | Compare maximum and printed fields against the worked example | Batch 10 adaptation candidate. Omit the FREQUENCY hint and use bare STOP unless numbered STOP is supported. Requires implied DO input and I, F, H and slash formats |
 
 | SYM-01 | Historical candidate | [IBM example with exit and return from a DO nest](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=50) | Records symmetric off-diagonal matrix elements | Deferred because the original writes binary tape. Candidate for a separately identified PRINT adaptation in Batch 10 |

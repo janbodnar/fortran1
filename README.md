@@ -1,11 +1,46 @@
 # FORTRAN I (1957) reimplementation
 
-This project targets the IBM 704 FORTRAN language released in April 1957.
-The Linux interpreter will be written in Go and will run historical examples
-for ZetCode’s Fortran series.
+This project is a Go interpreter for the IBM 704 FORTRAN language released in
+April 1957. The first Linux milestone runs the summation deck for ZetCode’s
+Fortran series.
 
-Batch 1 established the language scope and verified the source and expected
-output for the first summation deck. Batch 4 is the first runnable milestone.
+## Build and run
+
+On Linux with Go 1.22 or later, run these commands from the repository root.
+
+```sh
+go build -o ./fortran1 ./cmd/fortran1
+./fortran1 run testdata/original/sum.deck
+```
+
+Expected stdout is three spaces, `15`, and a newline.
+
+```text
+   15
+```
+
+The first space is the logical record’s printer carriage-control character.
+The CLI preserves all three spaces. A successful run exits with status 0 and
+empty stderr.
+
+```sh
+go test -count=1 ./...
+go vet ./...
+./fortran1 run testdata/original/sum.deck > sum.actual
+cmp testdata/original/sum.stdout sum.actual
+```
+
+## Supported subset
+
+The interpreter reads fixed-column source cards and runs scalar fixed-point
+assignments, disjoint forward DO loops with constant bounds ending at
+CONTINUE, bare STOP, and PRINT with one variable and a single integer FORMAT
+field. The fixed-point and printer record conventions are documented in the
+[compatibility decisions](COMPATIBILITY.md).
+
+The CLI sends diagnostics to stderr. Source, runtime, and I/O failures use
+exit status 1. Usage errors use exit status 2. Subsequent batches cover
+arithmetic IF, GO TO, arrays, floating point, broader I/O, and functions.
 
 - [Implementation specification](fortran1-spec.md)
 - [Work batches](batches.md)
