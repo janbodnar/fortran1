@@ -9,12 +9,14 @@ type Program struct {
 	Instructions []Instruction
 	Formats      map[int]IntegerFormat
 	Symbols      []string
+	boundaries   []int
 }
 
 type Instruction struct {
 	Position source.Position
 	Label    *source.Label
 	Op       Operation
+	Range    *Loop
 }
 
 type Operation interface {
@@ -27,11 +29,27 @@ type Assignment struct {
 }
 
 type Loop struct {
-	Terminal source.Label
-	Index    *Variable
-	First    Literal
-	Last     Literal
-	End      int
+	Terminal     source.Label
+	Index        *Variable
+	First        Expression
+	Last         Expression
+	Increment    Expression
+	Header       int
+	End          int
+	Parent       *Loop
+	ControlSlots []int // populated on the outermost DO for the whole nest
+}
+
+type Branch struct {
+	Label source.Label
+	PC    int
+}
+
+type GoTo struct{ Target Branch }
+
+type ArithmeticIf struct {
+	Value   Expression
+	Targets [3]Branch // negative, zero, positive
 }
 
 type Print struct {
@@ -42,11 +60,13 @@ type Print struct {
 type Continue struct{}
 type Stop struct{}
 
-func (*Assignment) operation() {}
-func (*Loop) operation()       {}
-func (*Print) operation()      {}
-func (Continue) operation()    {}
-func (Stop) operation()        {}
+func (*Assignment) operation()   {}
+func (*Loop) operation()         {}
+func (*GoTo) operation()         {}
+func (*ArithmeticIf) operation() {}
+func (*Print) operation()        {}
+func (Continue) operation()      {}
+func (Stop) operation()          {}
 
 type IntegerFormat struct {
 	Position      source.Position

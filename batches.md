@@ -11,7 +11,7 @@ runnable Linux release candidate for the summation example.
 | 2 | Go project, card reader and lexer | Yes |
 | 3 | Parser, syntax tree and label resolution ★ | Yes |
 | 4 | Fixed-point execution and minimal printer runtime ★ | Yes |
-| 5 | Arithmetic IF, GO TO and DO semantics | No |
+| 5 | Arithmetic IF, GO TO and DO semantics | Yes |
 | 6 | Arrays, DIMENSION and storage layout | No |
 | 7 | Floating-point arithmetic and conversions ★ | No |
 | 8 | Formatted input and expanded output | No |
@@ -84,7 +84,7 @@ then publish the repository to GitHub.
 
 **Done when** · Test each branch, forward and backward jumps, shared terminals, crossing ranges, legal exit and return, illegal entry and normal completion. Record post-loop index expectations for Batch 6.
 
-**Verification** · T-CTRL.
+**Verification** · T-CTRL passed. See the [Batch 5 checks](docs/requirements.md#batch-5-checks).
 
 ## Batch 6 — Arrays, DIMENSION and storage layout
 

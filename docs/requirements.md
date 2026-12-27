@@ -2,7 +2,7 @@
 
 [Specification](../fortran1-spec.md) · [Batch plan](../batches.md)
 
-T-EVID, T-CARD, T-PARSE, T-FIX and T-SUM passed. Retain these IDs as tests are added. Link each row
+T-EVID, T-CARD, T-PARSE, T-FIX, T-SUM and T-CTRL passed. Retain these IDs as tests are added. Link each row
 to concrete test names, source pages or decision IDs and verification results.
 Mark historical expectations and Linux conventions separately in each group.
 
@@ -13,7 +13,7 @@ Mark historical expectations and Linux conventions separately in each group.
 | 3 | R-PARSE | T-PARSE | Grammar, DO ambiguity and ranges, labels, modes, positions and last executable statement | Passed |
 | 4 | R-FIX | T-FIX | Fixed-point boundaries, division, overflow, assignment, DO index state, and failed writes | Passed |
 | 4 | R-SUM | T-SUM | SUM-01 intermediate sums, record bytes, visible line, stdout, stderr and status | Passed |
-| 5 | R-CTRL | T-CTRL | Transfers, loop sequencing, termination and index state | Planned |
+| 5 | R-CTRL | T-CTRL | Arithmetic IF, direct GO TO, nested DO, terminal sequencing, exit and return, and index state | Passed |
 | 6 | R-ARRAY | T-ARRAY | Array layout, restricted subscripts, dimensions and bounds | Planned |
 | 7 | R-FLOAT | T-FLOAT | Both modes, assignment conversions, rounding and exponent rules | Planned |
 | 8 | R-IO | T-IO | READ, PRINT, array transfer, carriage control and format termination | Planned |
@@ -114,3 +114,32 @@ Run the [Linux verification commands](../batches.md#linux-verification-from-batc
 The built executable produced the expected bytes for both decks, empty
 stderr, and status 0. Redirecting stdout to `/dev/full` and to a closed pipe
 each produced a positioned host I/O diagnostic and status 1.
+
+## Batch 5 checks
+
+[Binding tests](../internal/syntax/control_test.go) cover missing and wrong-kind
+branch targets, crossing DO ranges, invalid terminals, writes to active
+controls, illegal entry, and return across an intervening DO boundary.
+[Runtime tests](../internal/interpreter/control_test.go) cover all three
+arithmetic IF arms, forward and backward transfers, variable and constant
+increments, shared terminals, normal and transfer exits, and resuming a DO
+nest after an outside excursion. A possible return is diagnosed if the
+actual exit was in a different part or a protected variable was redefined
+while outside the nest.
+
+CTRL-01 uses a triangular nest and returns directly to a shared terminal.
+The CLI printed `20 20 32 35 0a` with empty stderr and status 0. SUM-01 and
+NEG-01 still match their checked printer records byte for byte.
+
+```sh
+go test -count=1 ./...
+go vet ./...
+go build -o ./fortran1 ./cmd/fortran1
+./fortran1 run testdata/original/control.deck > control.actual
+cmp testdata/original/control.stdout control.actual
+git diff --check
+```
+
+Batch 6 uses the active or transfer-exit value for a subscript index and
+diagnoses a normally completed index until reassignment. See D-DO and
+[IBM Addendum XIII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=6).

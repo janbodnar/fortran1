@@ -12,9 +12,14 @@ const fixedModulus = 32768
 type cell struct {
 	value   int64
 	defined bool
+	version uint64
 }
 
 type storage []cell
+
+func (s storage) store(slot int, value int64, defined bool) {
+	s[slot] = cell{value: value, defined: defined, version: s[slot].version + 1}
+}
 
 func (s storage) load(variable *syntax.Variable) (int64, error) {
 	cell := s[variable.Slot]

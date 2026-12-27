@@ -46,6 +46,12 @@ func (p *parser) parseStatement() (statement, error) {
 		stmt.format, err = p.integerFormat()
 	case p.take("PRINT"):
 		stmt.Op, err = p.print()
+	case p.take("GOTO"):
+		stmt.Op, err = p.goTo()
+	case strings.HasPrefix(p.Text, "IF(SENSELIGHT"), strings.HasPrefix(p.Text, "IF(SENSESWITCH"):
+		return stmt, p.unsupported(0, "console sense IF")
+	case p.take("IF("):
+		stmt.Op, err = p.arithmeticIf()
 	case p.Text == "CONTINUE":
 		p.next = len(p.Text)
 		stmt.Op = Continue{}
@@ -139,7 +145,7 @@ func numberedStop(text string) bool {
 
 func deferredStatement(text string) string {
 	for _, name := range []string{
-		"IF", "GOTO", "ASSIGN", "READINPUTTAPE", "READTAPE", "READDRUM", "READ",
+		"IF", "ASSIGN", "READINPUTTAPE", "READTAPE", "READDRUM", "READ",
 		"WRITEOUTPUTTAPE", "WRITETAPE", "WRITEDRUM", "PUNCH", "ENDFILE", "REWIND",
 		"BACKSPACE", "SENSELIGHT", "PAUSE", "DIMENSION", "EQUIVALENCE", "FREQUENCY",
 	} {
@@ -187,17 +193,54 @@ func (p *parser) loop() (*Loop, error) {
 	if err != nil {
 		return nil, err
 	}
-	if p.peek() == ',' {
-		return nil, p.unsupported(p.next, "explicit DO increment")
+	var increment Expression = Literal{Position: p.position(0), Value: 1}
+	if p.take(",") {
+		increment, err = p.bound()
+		if err != nil {
+			return nil, err
+		}
 	}
-	return &Loop{Terminal: terminal, Index: index, First: first, Last: last}, nil
+	return &Loop{Terminal: terminal, Index: index, First: first, Last: last, Increment: increment}, nil
 }
 
-func (p *parser) bound() (Literal, error) {
+func (p *parser) bound() (Expression, error) {
 	if letter(p.peek()) {
-		return Literal{}, p.unsupported(p.next, "variable DO bound")
+		return p.variable()
 	}
 	return p.unsigned("DO bound")
+}
+
+func (p *parser) goTo() (*GoTo, error) {
+	switch {
+	case p.peek() == '(':
+		return nil, p.unsupported(p.next, "computed GO TO")
+	case letter(p.peek()):
+		return nil, p.unsupported(p.next, "assigned GO TO")
+	}
+	label, err := p.labelReference()
+	return &GoTo{Target: Branch{Label: label}}, err
+}
+
+func (p *parser) arithmeticIf() (*ArithmeticIf, error) {
+	value, err := p.sum()
+	if err != nil {
+		return nil, err
+	}
+	if !p.take(")") {
+		return nil, p.malformed(p.next, "expected ')' after IF expression")
+	}
+	stmt := &ArithmeticIf{Value: value}
+	for i := range stmt.Targets {
+		if i > 0 && !p.take(",") {
+			return nil, p.malformed(p.next, "expected ',' between IF labels")
+		}
+		label, err := p.labelReference()
+		if err != nil {
+			return nil, err
+		}
+		stmt.Targets[i] = Branch{Label: label}
+	}
+	return stmt, nil
 }
 
 func (p *parser) print() (*Print, error) {

@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"fmt"
+	"slices"
 
 	"fortran1/internal/source"
 )
@@ -35,16 +36,17 @@ func bind(statements []statement) (*Program, error) {
 			continue
 		}
 		pc++
-		if active != nil && pc > active.End {
-			active = nil
+		for active != nil && pc > active.End {
+			active = active.Parent
 		}
+		program.Instructions[pc].Range = active
 		switch op := stmt.Op.(type) {
 		case *Assignment:
 			if err := symbols.variable(op.Target); err != nil {
 				return nil, err
 			}
-			if active != nil && op.Target.Slot == active.Index.Slot {
-				return nil, invalid(op.Target.Position, "assignment to active DO index %s", op.Target.Name)
+			if err := checkDOControlWrite(active, op.Target, "assignment to"); err != nil {
+				return nil, err
 			}
 			if err := symbols.expression(op.Value); err != nil {
 				return nil, err
@@ -63,19 +65,36 @@ func bind(statements []statement) (*Program, error) {
 			if err := symbols.variable(op.Index); err != nil {
 				return nil, err
 			}
+			if err := checkDOControlWrite(active, op.Index, "DO redefines"); err != nil {
+				return nil, err
+			}
+			for _, operand := range op.parameters() {
+				if err := symbols.expression(operand); err != nil {
+					return nil, err
+				}
+			}
 			if err := resolveLoop(op, pc, program, destinations); err != nil {
 				return nil, err
 			}
 			if statements[i+1].format != nil {
 				return nil, invalid(statements[i+1].Position, "the first statement in a DO range must be executable")
 			}
-			if active != nil {
-				if op.End > active.End {
-					return nil, invalid(stmt.Position, "DO ranges may not cross")
+			if active != nil && op.End > active.End {
+				return nil, invalid(stmt.Position, "DO ranges may not cross")
+			}
+			op.Parent = active
+			root := op.Root()
+			root.ControlSlots = addSlot(root.ControlSlots, op.Index)
+			for _, operand := range op.parameters() {
+				if v, ok := operand.(*Variable); ok {
+					root.ControlSlots = addSlot(root.ControlSlots, v)
 				}
-				return nil, unavailable(stmt.Position, "nested DO ranges")
 			}
 			active = op
+		case *ArithmeticIf:
+			if err := symbols.expression(op.Value); err != nil {
+				return nil, err
+			}
 		}
 	}
 
@@ -84,38 +103,70 @@ func bind(statements []statement) (*Program, error) {
 		if len(statements) != 0 {
 			at = statements[0].Position
 		}
-		return nil, invalid(at, "program requires a bare STOP")
+		return nil, invalid(at, "program requires an executable statement")
 	}
 	last := program.Instructions[len(program.Instructions)-1]
-	if _, ok := last.Op.(Stop); !ok {
-		return nil, invalid(last.Position, "last executable statement must be a bare STOP")
+	switch last.Op.(type) {
+	case Stop, *GoTo, *ArithmeticIf:
+	default:
+		return nil, invalid(last.Position, "last executable statement must be STOP, GO TO, or arithmetic IF")
+	}
+	if err := bindTransfers(program, destinations); err != nil {
+		return nil, err
 	}
 	program.Symbols = symbols.names
 	return program, nil
 }
 
 func resolveLoop(loop *Loop, pc int, program *Program, destinations map[int]int) error {
-	if loop.First.Value == 0 {
-		return invalid(loop.First.Position, "DO start must be positive")
+	first, firstConstant := loop.First.(Literal)
+	last, lastConstant := loop.Last.(Literal)
+	if firstConstant && first.Value == 0 {
+		return invalid(first.Position, "DO start must be positive")
 	}
-	if loop.Last.Value < loop.First.Value {
-		return invalid(loop.Last.Position, "DO limit must be at least its start")
+	if lastConstant && (last.Value == 0 || firstConstant && last.Value < first.Value) {
+		return invalid(last.Position, "DO limit must be positive and at least its start")
+	}
+	if step, ok := loop.Increment.(Literal); ok && step.Value == 0 {
+		return invalid(step.Position, "DO increment must be positive")
 	}
 	ref := loop.Terminal
 	end, exists := destinations[ref.Value]
 	if !exists {
 		if _, exists := program.Formats[ref.Value]; exists {
-			return invalid(ref.Position, "DO terminal label %d must identify a labeled CONTINUE", ref.Value)
+			return invalid(ref.Position, "DO terminal label %d must identify an executable statement", ref.Value)
 		}
 		return invalid(ref.Position, "undefined DO terminal label %d", ref.Value)
-	}
-	if _, ok := program.Instructions[end].Op.(Continue); !ok {
-		return invalid(ref.Position, "DO terminal label %d must identify a labeled CONTINUE", ref.Value)
 	}
 	if end <= pc {
 		return invalid(ref.Position, "DO terminal label %d must follow the DO", ref.Value)
 	}
+	if _, ok := program.Instructions[end].Op.(*Loop); ok {
+		return invalid(ref.Position, "DO terminal cannot be a DO statement")
+	}
+	loop.Header = pc
 	loop.End = end
+	return nil
+}
+
+func addSlot(slots []int, v *Variable) []int {
+	if slices.Contains(slots, v.Slot) {
+		return slots
+	}
+	return append(slots, v.Slot)
+}
+
+func checkDOControlWrite(active *Loop, v *Variable, action string) error {
+	for loop := active; loop != nil; loop = loop.Parent {
+		if loop.Index.Slot == v.Slot {
+			return invalid(v.Position, "%s active DO index %s", action, v.Name)
+		}
+		for _, operand := range loop.parameters() {
+			if parameter, ok := operand.(*Variable); ok && parameter.Slot == v.Slot {
+				return invalid(v.Position, "%s active DO parameter %s", action, v.Name)
+			}
+		}
+	}
 	return nil
 }
 

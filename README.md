@@ -33,14 +33,15 @@ cmp testdata/original/sum.stdout sum.actual
 ## Supported subset
 
 The interpreter reads fixed-column source cards and runs scalar fixed-point
-assignments, disjoint forward DO loops with constant bounds ending at
-CONTINUE, bare STOP, and PRINT with one variable and a single integer FORMAT
-field. The fixed-point and printer record conventions are documented in the
+assignments, arithmetic IF, direct GO TO, labeled DO with nesting and variable
+bounds or increments, bare STOP, and PRINT with one variable and a single
+integer FORMAT field. The fixed-point, control, and printer record conventions
+are documented in the
 [compatibility decisions](COMPATIBILITY.md).
 
 The CLI sends diagnostics to stderr. Source, runtime, and I/O failures use
 exit status 1. Usage errors use exit status 2. Subsequent batches cover
-arithmetic IF, GO TO, arrays, floating point, broader I/O, and functions.
+arrays, floating point, broader I/O, and functions.
 
 - [Implementation specification](fortran1-spec.md)
 - [Work batches](batches.md)

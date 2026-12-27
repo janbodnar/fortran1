@@ -38,7 +38,7 @@ func TestSummationProgram(t *testing.T) {
 	loop := program.Instructions[1].Op.(*Loop)
 	terminal := program.Instructions[loop.End]
 	if loop.End != 3 || loop.Terminal.Value != 10 || terminal.Label.Value != 10 ||
-		loop.Index.Slot != 1 || loop.First.Value != 1 || loop.Last.Value != 5 {
+		loop.Index.Slot != 1 || loop.First.(Literal).Value != 1 || loop.Last.(Literal).Value != 5 {
 		t.Fatalf("bound DO = %+v", loop)
 	}
 	print := program.Instructions[4].Op.(*Print)
@@ -126,8 +126,7 @@ func TestLabelAndRangeFailures(t *testing.T) {
 		{"missing FORMAT", "      PRINT 10,I\n      STOP", 1, 13, "undefined FORMAT label 10"},
 		{"wrong FORMAT kind", "      PRINT 10,I\n   10 CONTINUE\n      STOP", 1, 13, "not a FORMAT"},
 		{"missing DO end", "      DO 10 I=1,2\n      STOP", 1, 10, "undefined DO terminal"},
-		{"FORMAT as DO end", "      DO 10 I=1,2\n   10 FORMAT(I2)\n      STOP", 1, 10, "labeled CONTINUE"},
-		{"assignment as DO end", "      DO 10 I=1,2\n   10 J=I\n      STOP", 1, 10, "labeled CONTINUE"},
+		{"FORMAT as DO end", "      DO 10 I=1,2\n   10 FORMAT(I2)\n      STOP", 1, 10, "executable statement"},
 		{"backward DO end", "   10 CONTINUE\n      DO 10 I=1,2\n      STOP", 2, 10, "must follow the DO"},
 		{"FORMAT first in DO", "      DO 10 I=1,2\n   30 FORMAT(I2)\n   10 CONTINUE\n      STOP", 2, 7, "must be executable"},
 		{"zero start", "      DO 10 I=0,2\n   10 CONTINUE\n      STOP", 1, 15, "must be positive"},
@@ -135,8 +134,8 @@ func TestLabelAndRangeFailures(t *testing.T) {
 		{"index assignment", "      DO 10 I=1,2\n      I=0\n   10 CONTINUE\n      STOP", 2, 7, "active DO index I"},
 		{"crossing range", "      DO 10 I=1,2\n      DO 20 J=1,2\n   10 CONTINUE\n   20 CONTINUE\n      STOP", 2, 7, "may not cross"},
 		{"last executable", "      STOP\n      I=1\n   10 FORMAT(I3)", 2, 7, "last executable statement"},
-		{"format only", "   10 FORMAT(I3)", 1, 7, "requires a bare STOP"},
-		{"empty deck", "C COMMENT", 0, 0, "requires a bare STOP"},
+		{"format only", "   10 FORMAT(I3)", 1, 7, "requires an executable statement"},
+		{"empty deck", "C COMMENT", 0, 0, "requires an executable statement"},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
@@ -168,12 +167,8 @@ func TestGrammarFailures(t *testing.T) {
 		{"      PRINT 10,\n      STOP", "expected a variable", source.MalformedSource, 1, 16},
 		{"      PRINT 10 I\n      STOP", "expected ','", source.MalformedSource, 1, 16},
 		{"      PRINT 10,I,J\n      STOP", "more than one variable", source.Unsupported, 1, 17},
-		{"      DO 10 I=J,5\n      STOP", "variable DO bound", source.Unsupported, 1, 15},
-		{"      DO 10 I=1,5,1\n      STOP", "explicit DO increment", source.Unsupported, 1, 18},
-		{"      DO 10 I=1,2\n      DO 20 J=1,2\n   20 CONTINUE\n   10 CONTINUE\n      STOP", "nested DO ranges", source.Unsupported, 2, 7},
-		{"      DO 10 I=1,2\n      DO 10 J=1,2\n   10 CONTINUE\n      STOP", "nested DO ranges", source.Unsupported, 2, 7},
 		{"      STOP 17", "numbered STOP", source.Unsupported, 1, 12},
-		{"      GO TO 10", "GOTO statement", source.Unsupported, 1, 7},
+		{"      GO TO (10,20),I", "computed GO TO", source.Unsupported, 1, 13},
 	}
 	for _, tt := range cases {
 		t.Run(tt.deck, func(t *testing.T) {

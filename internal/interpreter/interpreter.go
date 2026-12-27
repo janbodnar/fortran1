@@ -25,9 +25,8 @@ func Run(name string, deck io.Reader, printer io.Writer) error {
 
 func execute(program *syntax.Program, printer io.Writer) error {
 	variables := make(storage, len(program.Symbols))
-	var loop *syntax.Loop
-	var loopPC int
-	for pc := 0; pc < len(program.Instructions); pc++ {
+	control := loopControl{variables: variables}
+	for pc := 0; pc < len(program.Instructions); {
 		instruction := program.Instructions[pc]
 		switch op := instruction.Op.(type) {
 		case *syntax.Assignment:
@@ -35,22 +34,28 @@ func execute(program *syntax.Program, printer io.Writer) error {
 			if err != nil {
 				return err
 			}
-			variables[op.Target.Slot] = cell{value: value, defined: true}
+			variables.store(op.Target.Slot, value, true)
 		case *syntax.Loop:
-			loop, loopPC = op, pc
-			variables[op.Index.Slot] = cell{value: int64(op.First.Value), defined: true}
-		case syntax.Continue:
-			if loop == nil || pc != loop.End {
-				continue
+			if err := control.start(op); err != nil {
+				return err
 			}
-			index := &variables[loop.Index.Slot]
-			if index.value < int64(loop.Last.Value) {
-				index.value++
-				pc = loopPC
-			} else {
-				*index = cell{}
-				loop = nil
+		case *syntax.GoTo:
+			if err := control.transfer(program, pc, op.Target); err != nil {
+				return err
 			}
+			pc = op.Target.PC
+			continue
+		case *syntax.ArithmeticIf:
+			value, err := variables.evaluate(op.Value)
+			if err != nil {
+				return err
+			}
+			target := arithmeticTarget(op, value)
+			if err := control.transfer(program, pc, target); err != nil {
+				return err
+			}
+			pc = target.PC
+			continue
 		case *syntax.Print:
 			value, err := variables.load(op.Value)
 			if err != nil {
@@ -71,7 +76,19 @@ func execute(program *syntax.Program, printer io.Writer) error {
 		case syntax.Stop:
 			return nil
 		}
+		pc = control.advance(pc)
 	}
-	// The binder guarantees a final STOP in every executable program.
-	return fmt.Errorf("instruction sequence ended without STOP")
+	// The binder requires the last executable statement to stop or transfer.
+	return fmt.Errorf("instruction sequence fell through its last statement")
+}
+
+func arithmeticTarget(op *syntax.ArithmeticIf, value int64) syntax.Branch {
+	switch {
+	case value < 0:
+		return op.Targets[0]
+	case value > 0:
+		return op.Targets[2]
+	default:
+		return op.Targets[1]
+	}
 }

@@ -1,0 +1,12 @@
+      ISUM = 0
+      M = 3
+      DO 40 I = 1, M
+      DO 40 J = 1, I
+      IF (J - 2) 20, 70, 20
+   20 ISUM = ISUM + I * J
+   40 CONTINUE
+      PRINT 90, ISUM
+      STOP
+   70 ISUM = ISUM + I * J
+      GO TO 40
+   90 FORMAT (I4)

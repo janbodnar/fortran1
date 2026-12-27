@@ -19,11 +19,12 @@ numbers below are one-based and include cover sheets.
 | Topic | Evidence and conclusion | Verification |
 | --- | --- | --- |
 | Source cards | M PDF 9–10 and 51. Columns 1–5 give an optional statement number on the initial card. Column 6 blank or zero starts a statement. A nonblank, nonzero punch denotes continuation. IBM recommends numbering 1–9. One initial card plus at most nine continuations. Column-1 C is a comment. Columns 73–80 are ignored. Blanks in statements are ignored outside counted text. | T-CARD, D-CARD |
-| Deck end | M PDF 10 calls for an EOF mark after the last source card on BCD tape. A VIII requires the last executable statement to stop or transfer. O PDF 4 separately describes runtime card-input EOF. | T-PARSE, T-IO |
+| Deck end | M PDF 10 calls for an EOF mark after the last source card on BCD tape. A VIII requires the last executable statement to stop or transfer. O PDF 4 separately describes runtime card-input EOF. | T-PARSE, T-CTRL, T-IO |
 | Names and numbers | M PDF 11–12. Fixed names begin I through N and contain up to six alphanumerics. Unsigned fixed constants have one to five decimal digits and value below 32768. The manual permits unsigned fixed constants as statement numbers. | T-PARSE, T-FIX |
 | Expressions and assignment | M PDF 16–18. Group multiplicative operators before additive operators and associate equal precedence leftward. An unparenthesized right operand cannot begin with a sign. An arithmetic formula replaces its destination. A IV clarifies fixed-to-floating assignment, while A XII expands exponent cases. | T-PARSE, T-FIX, T-FLOAT |
 | Fixed arithmetic | M PDF 41 gives arithmetic modulo 32768. M PDF 42 documents signed magnitude for fixed quantities and notes compiler reordering. The source-level rules do not determine exact intermediate truncation for every compiled expression. | T-FIX, D-FIX |
-| DO and CONTINUE | M PDF 22–25 and 43–44. The initial DO uses fixed scalar index, unsigned bounds, default step one and an inclusive terminal. CONTINUE advances sequencing and can serve as the terminal. A V–VIII and XIII add transfer, entry and index qualifications. | T-PARSE, T-SUM, T-CTRL |
+| DO and CONTINUE | M PDF 22–25 permits constants and fixed scalar variables as parameters, default step one, nested ranges with shared inclusive terminals, and transfers out. Terminal transfers bypass DO sequencing. A V qualifies exit-and-return by the absence of an intervening DO header or terminal. A VII requires the first statement in the range to be executable. M PDF 43–44 describes when an optimized storage cell retains its old contents or holds the first value past the limit after normal exit. The interpreter follows M PDF 24’s general source-level undefined-index rule. A XIII explicitly gives an undefined subscript index after normal exit and the current value after a transfer exit. | T-PARSE, T-SUM, T-CTRL |
+| Arithmetic IF and direct GO TO | M PDF 19–20 specifies direct transfers and selection by the arithmetic expression’s sign. A VI covers assigned GO TO, which remains deferred. M PDF 50 shows return from an outside routine directly to a shared terminal. | T-CTRL |
 | PRINT, FORMAT and STOP | M PDF 22, 27–31 and 33. PRINT takes a FORMAT label and a list of variables. I fields right-align decimal integers. The first record character supplies carriage control. A PDF 7 corrects A X by allowing the format end to terminate I/O when no items remain. Bare STOP displays zero at the console and terminates. | T-SUM, T-IO, D-PRINT |
 | Arrays | M PDF 13 and 27. Subscripts begin at one and the first varies fastest in storage. A IX amends whole-array I/O shorthand to traverse in reverse storage order. Leave explicit list order and storage layout intact. | T-ARRAY, T-IO |
 | Built-ins | M PDF 15 documents the baseline 14. A III adds FLOATF, XFIXF, SIGNF and XSIGNF. L PDF 1 lists the addenda among the initial shipment materials. Target all 18 on documentary evidence. The letter does not identify a revision of the surviving addenda or demonstrate the executable behavior of each entry. | T-FUNC |
@@ -32,8 +33,8 @@ numbers below are one-based and include cover sheets.
 
 The appended correction to A X governs the project’s formatted I/O. Its
 precise distribution date is unverified. No April compiler run or bit-level
-arithmetic comparison was performed. For later implementation, Batch 5 owns
-ambiguous DO entry and post-loop state, Batch 7 owns exact floating-point
+arithmetic comparison was performed. For later implementation,
+Batch 7 owns exact floating-point
 rounding and exception behavior, Batch 8 owns device-independent FORMAT edge
 cases, and Batch 9 owns scan confirmation of extrema names and arity, conversion
 boundaries and function behavior against dated executable evidence.
@@ -45,9 +46,9 @@ definition in A II. Bare and numbered STOP are listed separately to show scope.
 
 | Statements | Disposition |
 | --- | --- |
-| Arithmetic formula, DO, CONTINUE, bare STOP, FORMAT, PRINT | Batches 3–4, initial forms. Extend arithmetic in 6–7, control in 5 and I/O in 8 |
-| Direct GO TO, arithmetic IF | Batch 5, floating IF expression in Batch 7 |
-| Assigned GO TO, ASSIGN, computed GO TO, numbered STOP | Batch 5 owns the selection and rules. Required for historical candidates only when selected |
+| Arithmetic formula, DO, CONTINUE, bare STOP, FORMAT, PRINT | Initial forms in Batches 3–4. Batch 5 extends DO, Batches 6–7 extend arithmetic, and Batch 8 extends I/O |
+| Direct GO TO, arithmetic IF | Fixed-point forms implemented in Batch 5. Floating IF expression in Batch 7 |
+| Assigned GO TO, ASSIGN, computed GO TO, numbered STOP | Deferred. Select when a retained acceptance deck requires them |
 | SENSE LIGHT, IF (SENSE LIGHT), IF (SENSE SWITCH), IF ACCUMULATOR OVERFLOW, IF QUOTIENT OVERFLOW, IF DIVIDE CHECK, PAUSE | Deferred console and machine-state operations |
 | READ | Batch 8, formatted card stream |
 | PUNCH, READ INPUT TAPE, WRITE OUTPUT TAPE, READ TAPE, READ DRUM, WRITE TAPE, WRITE DRUM, END FILE, REWIND, BACKSPACE | Deferred peripheral operations |

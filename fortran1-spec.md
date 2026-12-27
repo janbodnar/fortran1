@@ -20,7 +20,8 @@ Keep the historical evidence, implementation status and host choices in
 separate fields. Later compilers may corroborate a shared example when the
 version is known. They cannot establish April availability on their own.
 
-The first four batches use the grammar below. The historical evidence register
+The first four batches use the grammar below. Section 5 extends the control
+grammar from Batch 5. The historical evidence register
 records which remaining statements are planned, deferred or unresolved. Extend the grammar alongside each
 later feature. Resolve conflicts before implementing the affected behavior.
 Preserve the original text of any corrected deck alongside the adaptation.
@@ -128,14 +129,47 @@ with a quotient whose fractional part distinguishes conversion orders.
 [Manual, expressions](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=16)
 · [Addenda IV and XII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=3)
 
-Arithmetic IF chooses the negative, zero or positive target. Add direct GO TO
-and labeled DO with permitted variable bounds, increment and terminal forms.
-Specify entry conditions, terminal execution, nesting, shared terminals,
-changes to control quantities, transfer exits and permitted returns. Check
-the index separately as a variable and as a subscript after exit. Inventory
-computed GO TO and ASSIGN with assigned GO TO together with their restrictions.
-Implement them when selected examples require them. [Manual, DO](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=22)
-· [Addenda V–VIII and XIII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=3)
+Batch 5 adds these fixed-point control forms to §3.
+
+```text
+arithmeticIf = "IF" "(" sum ")" label "," label "," label
+directGoTo   = "GOTO" label
+loop         = "DO" label fixedName "=" parameter "," parameter ["," parameter]
+parameter    = unsigned | fixedName
+```
+
+Arithmetic IF evaluates once and chooses the negative, zero or positive
+label. Resolve all three labels and GO TO labels as executable targets.
+The last executable statement may be bare STOP, arithmetic IF, or a direct
+GO TO. Computed GO TO, ASSIGN, assigned GO TO, and numbered STOP are deferred
+until an acceptance deck needs them. [Manual, control statements](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=19)
+· [Addendum VIII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=4)
+
+A DO range starts immediately after its header and ends at its labeled
+terminal, inclusive. The first statement must be executable, and the
+terminal cannot be another DO or a non-executable statement. Ranges may
+nest and share a terminal. Crossing ranges and redefinitions of an active
+index or parameter are errors. An inner DO can read an outer index as a
+parameter. After a non-transfer terminal executes, advance the innermost
+unsatisfied DO. Clear normally completed indexes from the innermost out
+before advancing an enclosing DO with the same terminal. An IF or GO TO
+terminal follows its branch with no DO advancement. STOP halts immediately.
+[Manual, DO and sequencing](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=22)
+· [Addendum VII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=4)
+
+Transfers may leave a range and retain the current index. Branching to a
+DO header starts that DO normally. Entry into a range by transfer requires
+a prior transfer completely outside its nest and a return to the same part
+of it, without redefining any index or parameter in that nest while outside.
+No intervening DO header or terminal may lie strictly between the exit and
+return points. A return may target the terminal itself. Apply D-DO and
+D-TRANSFER for checks and post-loop state. In Batch 6 a subscript reference
+after normal exit diagnoses an undefined index until reassignment. After a
+transfer exit the same reference uses the preserved current value.
+[Manual, transfer rules and index storage](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=23)
+· [Manual, exit and return example](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=50)
+· [Addendum V](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=3)
+· [Addendum XIII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=6)
 
 ## 6. Arrays and formatted I/O
 
