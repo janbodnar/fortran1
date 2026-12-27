@@ -163,7 +163,7 @@ a prior transfer completely outside its nest and a return to the same part
 of it, without redefining any index or parameter in that nest while outside.
 No intervening DO header or terminal may lie strictly between the exit and
 return points. A return may target the terminal itself. Apply D-DO and
-D-TRANSFER for checks and post-loop state. In Batch 6 a subscript reference
+D-TRANSFER for checks and post-loop state. A subscript reference
 after normal exit diagnoses an undefined index until reassignment. After a
 transfer exit the same reference uses the preserved current value.
 [Manual, transfer rules and index storage](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=23)
@@ -173,14 +173,32 @@ transfer exit the same reference uses the preserved current value.
 
 ## 6. Arrays and formatted I/O
 
-Check DIMENSION before use, one to three dimensions, lower bound one and the
-restricted subscript grammar. With scalar fixed variable v and unsigned
-constants c and d, check v, c, v±c, c*v and c*v±d. Validate size products
-before allocation. The first index varies fastest in storage. Test individual
-element access separately from whole-array I/O. Reconcile the amended
-transfer order with an asymmetric matrix containing distinct values.
-[Manual, arrays](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=13)
-· [Addenda IX](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=4)
+Batch 6 extends the fixed-point grammar in §3 with declarations and element
+references.
+
+```text
+dimension   = "DIMENSION" declaration { "," declaration }
+declaration = fixedName "(" unsigned [ "," unsigned [ "," unsigned ] ] ")"
+reference   = fixedName [ "(" subscript [ "," subscript [ "," subscript ] ] ")" ]
+subscript   = unsigned | [ unsigned "*" ] fixedName [ ("+" | "-") unsigned ]
+```
+
+DIMENSION is non-executable and must precede the first use of every array
+it declares. An array name of four or more characters cannot end in F.
+Each reference supplies one subscript per declared axis. A variable in a
+subscript must be a fixed-point scalar. A reference can appear as an
+assignment target, expression factor or the single PRINT item.
+[Manual, variables and subscripts](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=12)
+· [Manual, DIMENSION](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=37)
+
+Apply D-ARRAY to extents, size products, subscript calculations and
+undefined elements. The first index varies fastest. For extents D1 and D2
+the zero-based offset of (I,J,K) is (I−1) + D1×(J−1) + D1×D2×(K−1).
+Batch 8 will traverse contiguous cells from the last to the first for a
+whole-array formatted transfer, as amended by Addendum IX. Explicit lists
+follow their written order.
+[Manual, storage order](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=13)
+· [Addendum IX](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=4)
 
 Keep format parsing separate from expression parsing. Expand integer PRINT
 to formatted READ and the selected list forms, I, F, E, Hollerith, repetition,

@@ -3,12 +3,14 @@ package syntax
 
 import "fortran1/internal/source"
 
-// Program is ready for execution. Variable slots index Symbols and DO
+// Program is ready for execution. Scalar slots index Symbols and DO
 // terminals index Instructions. FORMAT labels index the separate Formats table.
 type Program struct {
 	Instructions []Instruction
 	Formats      map[int]IntegerFormat
 	Symbols      []string
+	Arrays       []*Array
+	ArrayCells   int
 	boundaries   []int
 }
 
@@ -84,9 +86,11 @@ type Literal struct {
 }
 
 type Variable struct {
-	Position source.Position
-	Name     string
-	Slot     int
+	Position   source.Position
+	Name       string
+	Slot       int // scalar slot
+	Array      *Array
+	Subscripts []Subscript
 }
 
 type Unary struct {
@@ -107,9 +111,10 @@ func (*Variable) expression() {}
 func (Unary) expression()     {}
 func (Binary) expression()    {}
 
-// FORMAT remains in card order until the resolver validates the first
-// statement in every DO range.
+// Non-executable cards retain their position for declaration ordering and
+// DO range validation.
 type statement struct {
 	Instruction
-	format *IntegerFormat
+	format     *IntegerFormat
+	dimensions []dimension
 }

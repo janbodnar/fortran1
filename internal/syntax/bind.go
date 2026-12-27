@@ -19,20 +19,25 @@ func bind(statements []statement) (*Program, error) {
 			labels[label.Value] = label.Position
 			if stmt.format != nil {
 				program.Formats[label.Value] = *stmt.format
-			} else {
+			} else if stmt.Op != nil {
 				destinations[label.Value] = len(program.Instructions)
 			}
 		}
-		if stmt.format == nil {
+		if stmt.Op != nil {
 			program.Instructions = append(program.Instructions, stmt.Instruction)
 		}
 	}
 
-	symbols := symbolTable{slots: make(map[string]int)}
+	symbols := symbolTable{slots: make(map[string]int), arrays: make(map[string]*Array)}
 	var active *Loop
 	pc := -1
 	for i, stmt := range statements {
-		if stmt.format != nil {
+		for _, decl := range stmt.dimensions {
+			if err := symbols.declare(program, decl); err != nil {
+				return nil, err
+			}
+		}
+		if stmt.Op == nil {
 			continue
 		}
 		pc++
@@ -42,11 +47,13 @@ func bind(statements []statement) (*Program, error) {
 		program.Instructions[pc].Range = active
 		switch op := stmt.Op.(type) {
 		case *Assignment:
-			if err := symbols.variable(op.Target); err != nil {
+			if err := symbols.reference(op.Target); err != nil {
 				return nil, err
 			}
-			if err := checkDOControlWrite(active, op.Target, "assignment to"); err != nil {
-				return nil, err
+			if op.Target.Array == nil {
+				if err := checkDOControlWrite(active, op.Target, "assignment to"); err != nil {
+					return nil, err
+				}
 			}
 			if err := symbols.expression(op.Value); err != nil {
 				return nil, err
@@ -58,7 +65,10 @@ func bind(statements []statement) (*Program, error) {
 				}
 				return nil, invalid(op.Format.Position, "undefined FORMAT label %d", op.Format.Value)
 			}
-			if err := symbols.variable(op.Value); err != nil {
+			if len(op.Value.Subscripts) == 0 && symbols.arrays[op.Value.Name] != nil {
+				return nil, unavailable(op.Value.Position, "whole-array PRINT")
+			}
+			if err := symbols.reference(op.Value); err != nil {
 				return nil, err
 			}
 		case *Loop:
@@ -73,10 +83,10 @@ func bind(statements []statement) (*Program, error) {
 					return nil, err
 				}
 			}
-			if err := resolveLoop(op, pc, program, destinations); err != nil {
+			if err := resolveLoop(op, pc, program, destinations, labels); err != nil {
 				return nil, err
 			}
-			if statements[i+1].format != nil {
+			if statements[i+1].Op == nil {
 				return nil, invalid(statements[i+1].Position, "the first statement in a DO range must be executable")
 			}
 			if active != nil && op.End > active.End {
@@ -111,14 +121,14 @@ func bind(statements []statement) (*Program, error) {
 	default:
 		return nil, invalid(last.Position, "last executable statement must be STOP, GO TO, or arithmetic IF")
 	}
-	if err := bindTransfers(program, destinations); err != nil {
+	if err := bindTransfers(program, destinations, labels); err != nil {
 		return nil, err
 	}
 	program.Symbols = symbols.names
 	return program, nil
 }
 
-func resolveLoop(loop *Loop, pc int, program *Program, destinations map[int]int) error {
+func resolveLoop(loop *Loop, pc int, program *Program, destinations map[int]int, labels map[int]source.Position) error {
 	first, firstConstant := loop.First.(Literal)
 	last, lastConstant := loop.Last.(Literal)
 	if firstConstant && first.Value == 0 {
@@ -133,7 +143,7 @@ func resolveLoop(loop *Loop, pc int, program *Program, destinations map[int]int)
 	ref := loop.Terminal
 	end, exists := destinations[ref.Value]
 	if !exists {
-		if _, exists := program.Formats[ref.Value]; exists {
+		if _, exists := labels[ref.Value]; exists {
 			return invalid(ref.Position, "DO terminal label %d must identify an executable statement", ref.Value)
 		}
 		return invalid(ref.Position, "undefined DO terminal label %d", ref.Value)
@@ -171,12 +181,18 @@ func checkDOControlWrite(active *Loop, v *Variable, action string) error {
 }
 
 type symbolTable struct {
-	slots map[string]int
-	names []string
+	slots  map[string]int
+	names  []string
+	arrays map[string]*Array
 }
 
+func fixedName(name string) bool { return name[0] >= 'I' && name[0] <= 'N' }
+
 func (s *symbolTable) variable(v *Variable) error {
-	if initial := v.Name[0]; initial < 'I' || initial > 'N' {
+	if s.arrays[v.Name] != nil {
+		return invalid(v.Position, "array %s requires subscripts here", v.Name)
+	}
+	if !fixedName(v.Name) {
 		return unavailable(v.Position, "floating-point variable "+v.Name)
 	}
 	slot, exists := s.slots[v.Name]
@@ -189,10 +205,36 @@ func (s *symbolTable) variable(v *Variable) error {
 	return nil
 }
 
+func (s *symbolTable) reference(v *Variable) error {
+	if len(v.Subscripts) == 0 {
+		return s.variable(v)
+	}
+	layout := s.arrays[v.Name]
+	if layout == nil {
+		return invalid(v.Position, "DIMENSION for %s must precede its first use", v.Name)
+	}
+	if len(v.Subscripts) != len(layout.Axes) {
+		return invalid(v.Position, "array %s requires %d subscripts, got %d", v.Name, len(layout.Axes), len(v.Subscripts))
+	}
+	for _, sub := range v.Subscripts {
+		if sub.Index == nil {
+			continue
+		}
+		if !fixedName(sub.Index.Name) {
+			return invalid(sub.Index.Position, "subscript variable %s must be fixed-point", sub.Index.Name)
+		}
+		if err := s.variable(sub.Index); err != nil {
+			return err
+		}
+	}
+	v.Array = layout
+	return nil
+}
+
 func (s *symbolTable) expression(value Expression) error {
 	switch value := value.(type) {
 	case *Variable:
-		return s.variable(value)
+		return s.reference(value)
 	case Unary:
 		return s.expression(value.Operand)
 	case Binary:

@@ -24,7 +24,10 @@ func Run(name string, deck io.Reader, printer io.Writer) error {
 }
 
 func execute(program *syntax.Program, printer io.Writer) error {
-	variables := make(storage, len(program.Symbols))
+	variables := storage{
+		scalars: make([]cell, len(program.Symbols)),
+		arrays:  make([]cell, program.ArrayCells),
+	}
 	control := loopControl{variables: variables}
 	for pc := 0; pc < len(program.Instructions); {
 		instruction := program.Instructions[pc]
@@ -34,7 +37,11 @@ func execute(program *syntax.Program, printer io.Writer) error {
 			if err != nil {
 				return err
 			}
-			variables.store(op.Target.Slot, value, true)
+			target, err := variables.locate(op.Target)
+			if err != nil {
+				return err
+			}
+			target.store(value, true)
 		case *syntax.Loop:
 			if err := control.start(op); err != nil {
 				return err

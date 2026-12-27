@@ -2,7 +2,7 @@
 
 [Specification](../fortran1-spec.md) · [Batch plan](../batches.md)
 
-T-EVID, T-CARD, T-PARSE, T-FIX, T-SUM and T-CTRL passed. Retain these IDs as tests are added. Link each row
+T-EVID, T-CARD, T-PARSE, T-FIX, T-SUM, T-CTRL and T-ARRAY passed. Retain these IDs as tests are added. Link each row
 to concrete test names, source pages or decision IDs and verification results.
 Mark historical expectations and Linux conventions separately in each group.
 
@@ -14,7 +14,7 @@ Mark historical expectations and Linux conventions separately in each group.
 | 4 | R-FIX | T-FIX | Fixed-point boundaries, division, overflow, assignment, DO index state, and failed writes | Passed |
 | 4 | R-SUM | T-SUM | SUM-01 intermediate sums, record bytes, visible line, stdout, stderr and status | Passed |
 | 5 | R-CTRL | T-CTRL | Arithmetic IF, direct GO TO, nested DO, terminal sequencing, exit and return, and index state | Passed |
-| 6 | R-ARRAY | T-ARRAY | Array layout, restricted subscripts, dimensions and bounds | Planned |
+| 6 | R-ARRAY | T-ARRAY | Array layout, restricted subscripts, dimensions and bounds | Passed |
 | 7 | R-FLOAT | T-FLOAT | Both modes, assignment conversions, rounding and exponent rules | Planned |
 | 8 | R-IO | T-IO | READ, PRINT, array transfer, carriage control and format termination | Planned |
 | 9 | R-FUNC | T-FUNC | Function inventory, dispatch, names, modes, arity and results | Planned |
@@ -140,6 +140,30 @@ cmp testdata/original/control.stdout control.actual
 git diff --check
 ```
 
-Batch 6 uses the active or transfer-exit value for a subscript index and
-diagnoses a normally completed index until reassignment. See D-DO and
-[IBM Addendum XIII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=6).
+## Batch 6 checks
+
+[Syntax tests](../internal/syntax/array_test.go) cover declaration order,
+rank, the restricted subscript grammar, dimension products, cumulative
+allocation and non-executable labels.
+[Interpreter tests](../internal/interpreter/array_test.go) verify physical
+slice offsets for a 2×3×4 array, per-axis bounds, widened subscript
+arithmetic, undefined elements and the subscript index after normal and
+transfer exits. See D-ARRAY and D-DO for the host checks.
+
+ARR-01 prints elements (1,1), (2,3) and (1,3) of a 2×3 matrix initialized
+with 10×column + row. It produced `20 20 31 31 0a 20 20 33 32 0a 20 20 33 31 0a`
+with empty stderr and status 0. SUM-01, NEG-01 and CTRL-01 also matched
+their fixtures byte for byte with empty stderr and status 0.
+
+```sh
+go test -count=1 -timeout=30s ./...
+go vet ./...
+go build -o ./fortran1 ./cmd/fortran1
+check_dir=$(mktemp -d)
+for deck in sum negative-sum control arrays; do
+    ./fortran1 run "testdata/original/$deck.deck" > "$check_dir/$deck.stdout" 2> "$check_dir/$deck.stderr" &&
+        cmp "testdata/original/$deck.stdout" "$check_dir/$deck.stdout" &&
+        test ! -s "$check_dir/$deck.stderr" || exit 1
+done
+git diff --check
+```

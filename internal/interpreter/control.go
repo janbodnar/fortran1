@@ -42,7 +42,7 @@ func (c *loopControl) start(loop *syntax.Loop) error {
 		delete(c.away, loop)
 	}
 	c.active = append(c.active, loopFrame{loop: loop, last: last, step: step})
-	c.variables.store(loop.Index.Slot, first, true)
+	c.variables.scalars[loop.Index.Slot].store(first, true)
 	return nil
 }
 
@@ -77,13 +77,13 @@ func (c *loopControl) advance(pc int) int {
 		if pc != frame.loop.End {
 			break
 		}
-		slot := frame.loop.Index.Slot
-		next := c.variables[slot].value + frame.step
+		index := &c.variables.scalars[frame.loop.Index.Slot]
+		next := index.value + frame.step
 		if next <= frame.last {
-			c.variables.store(slot, next, true)
+			index.store(next, true)
 			return frame.loop.Header + 1
 		}
-		c.variables.store(slot, 0, false)
+		index.store(0, false)
 		c.active = c.active[:top]
 	}
 	return pc + 1
@@ -105,7 +105,7 @@ func (c *loopControl) transfer(program *syntax.Program, from int, target syntax.
 		}
 		versions := make([]uint64, len(fromRoot.ControlSlots))
 		for i, slot := range fromRoot.ControlSlots {
-			versions[i] = c.variables[slot].version
+			versions[i] = c.variables.scalars[slot].version
 		}
 		c.away[fromRoot] = excursion{from: from, frames: slices.Clone(c.active), versions: versions}
 	}
@@ -123,7 +123,7 @@ func (c *loopControl) transfer(program *syntax.Program, from int, target syntax.
 		}
 	}
 	for i, slot := range toRoot.ControlSlots {
-		if c.variables[slot].version != saved.versions[i] {
+		if c.variables.scalars[slot].version != saved.versions[i] {
 			return &source.Diagnostic{
 				Position: target.Label.Position,
 				Kind:     source.RuntimeFailure,

@@ -1,0 +1,14 @@
+C FILL A TWO-BY-THREE MATRIX WITH DISTINCT VALUES.
+      DIMENSION IMAT(2,3), IVEC(3)
+      DO 10 J=1,3
+      DO 10 I=1,2
+   10 IMAT(I,J)=10*J+I
+      J=2
+      IVEC(1)=IMAT(1,J-1)
+      IVEC(2)=IMAT(2,J+1)
+      IVEC(3)=IMAT(2*J-3,2*J-1)
+      PRINT 20,IVEC(1)
+      PRINT 20,IVEC(2)
+      PRINT 20,IVEC(3)
+   20 FORMAT(I4)
+      STOP

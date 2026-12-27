@@ -35,10 +35,10 @@ func (p *parser) parseStatement() (statement, error) {
 	case hasEquals && isLoop(lhs, rhs):
 		p.next = len("DO")
 		stmt.Op, err = p.loop()
-	case hasEquals && isName(lhs):
+	case hasEquals && (isName(lhs) || parenthesizedTarget(lhs)):
 		stmt.Op, err = p.assignment()
-	case hasEquals && parenthesizedTarget(lhs):
-		return stmt, p.unsupported(strings.IndexByte(lhs, '('), "subscripted assignment or statement function")
+	case p.take("DIMENSION"):
+		stmt.dimensions, err = p.dimension()
 	case p.take("FORMAT("):
 		if p.Label == nil {
 			return stmt, p.malformed(0, "FORMAT requires a statement label")
@@ -147,7 +147,7 @@ func deferredStatement(text string) string {
 	for _, name := range []string{
 		"IF", "ASSIGN", "READINPUTTAPE", "READTAPE", "READDRUM", "READ",
 		"WRITEOUTPUTTAPE", "WRITETAPE", "WRITEDRUM", "PUNCH", "ENDFILE", "REWIND",
-		"BACKSPACE", "SENSELIGHT", "PAUSE", "DIMENSION", "EQUIVALENCE", "FREQUENCY",
+		"BACKSPACE", "SENSELIGHT", "PAUSE", "EQUIVALENCE", "FREQUENCY",
 	} {
 		if strings.HasPrefix(text, name) {
 			return name
@@ -157,11 +157,11 @@ func deferredStatement(text string) string {
 }
 
 func (p *parser) assignment() (*Assignment, error) {
-	target, err := p.variable()
+	target, err := p.reference("statement function")
 	if err != nil {
 		return nil, err
 	}
-	// The scalar assignment shape has already established the equals sign.
+	// Statement classification has already established the equals sign.
 	p.next++
 	value, err := p.sum()
 	if err != nil {
@@ -257,15 +257,12 @@ func (p *parser) print() (*Print, error) {
 	if p.peek() == '(' {
 		return nil, p.unsupported(p.next, "implied DO in PRINT")
 	}
-	value, err := p.variable()
+	value, err := p.reference("function in PRINT")
 	if err != nil {
 		return nil, err
 	}
-	switch p.peek() {
-	case ',':
+	if p.peek() == ',' {
 		return nil, p.unsupported(p.next, "PRINT with more than one variable")
-	case '(':
-		return nil, p.unsupported(p.next, "subscripted PRINT variable")
 	}
 	return &Print{Format: format, Value: value}, nil
 }

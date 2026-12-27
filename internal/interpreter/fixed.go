@@ -15,19 +15,29 @@ type cell struct {
 	version uint64
 }
 
-type storage []cell
+type storage struct {
+	scalars []cell
+	arrays  []cell
+}
 
-func (s storage) store(slot int, value int64, defined bool) {
-	s[slot] = cell{value: value, defined: defined, version: s[slot].version + 1}
+func (c *cell) store(value int64, defined bool) {
+	*c = cell{value: value, defined: defined, version: c.version + 1}
 }
 
 func (s storage) load(variable *syntax.Variable) (int64, error) {
-	cell := s[variable.Slot]
+	cell, err := s.locate(variable)
+	if err != nil {
+		return 0, err
+	}
 	if !cell.defined {
+		kind := "variable"
+		if variable.Array != nil {
+			kind = "array element"
+		}
 		return 0, &source.Diagnostic{
 			Position: variable.Position,
 			Kind:     source.RuntimeFailure,
-			Message:  fmt.Sprintf("undefined variable %s", variable.Name),
+			Message:  fmt.Sprintf("undefined %s %s", kind, variable.Name),
 		}
 	}
 	return cell.value, nil

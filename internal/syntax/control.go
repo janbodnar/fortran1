@@ -1,5 +1,7 @@
 package syntax
 
+import "fortran1/internal/source"
+
 func (loop *Loop) parameters() [3]Expression {
 	return [3]Expression{loop.First, loop.Last, loop.Increment}
 }
@@ -32,7 +34,7 @@ type transferEdge struct {
 	target *Branch
 }
 
-func bindTransfers(program *Program, destinations map[int]int) error {
+func bindTransfers(program *Program, destinations map[int]int, labels map[int]source.Position) error {
 	var edges []transferEdge
 	boundary := make([]bool, len(program.Instructions))
 	for pc, instruction := range program.Instructions {
@@ -60,7 +62,7 @@ func bindTransfers(program *Program, destinations map[int]int) error {
 		ref := edge.target.Label
 		to, ok := destinations[ref.Value]
 		if !ok {
-			if _, format := program.Formats[ref.Value]; format {
+			if _, exists := labels[ref.Value]; exists {
 				return invalid(ref.Position, "branch label %d must identify an executable statement", ref.Value)
 			}
 			return invalid(ref.Position, "undefined branch label %d", ref.Value)

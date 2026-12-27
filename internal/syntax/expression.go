@@ -69,14 +69,7 @@ func (p *parser) factor() (Expression, error) {
 		p.next = start
 		return p.unsigned("unsigned integer")
 	case letter(c):
-		v, err := p.variable()
-		if err != nil {
-			return nil, err
-		}
-		if p.peek() == '(' {
-			return nil, p.unsupported(p.next, "function call or array reference")
-		}
-		return v, nil
+		return p.reference("function call")
 	case c == '.' && digit(p.char(p.next+1)):
 		return nil, p.unsupported(p.next, "floating-point literal")
 	default:

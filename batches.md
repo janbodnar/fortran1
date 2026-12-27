@@ -12,7 +12,7 @@ runnable Linux release candidate for the summation example.
 | 3 | Parser, syntax tree and label resolution ★ | Yes |
 | 4 | Fixed-point execution and minimal printer runtime ★ | Yes |
 | 5 | Arithmetic IF, GO TO and DO semantics | Yes |
-| 6 | Arrays, DIMENSION and storage layout | No |
+| 6 | Arrays, DIMENSION and storage layout | Yes |
 | 7 | Floating-point arithmetic and conversions ★ | No |
 | 8 | Formatted input and expanded output | No |
 | 9 | Built-ins, statement functions and library routines | No |
@@ -94,7 +94,7 @@ then publish the repository to GitHub.
 
 **Done when** · Test asymmetric arrays, first-index-fastest storage, bounds, dimension products, use before declaration, rejected general expressions and post-loop subscript use.
 
-**Verification** · T-ARRAY.
+**Verification** · T-ARRAY passed. See the [Batch 6 checks](docs/requirements.md#batch-6-checks).
 
 ## Batch 7 — Floating-point arithmetic and conversions ★
 

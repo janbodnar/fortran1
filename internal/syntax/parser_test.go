@@ -57,7 +57,7 @@ func TestSummationProgram(t *testing.T) {
 }
 
 func TestStatementClassification(t *testing.T) {
-	for _, deck := range []string{"      DO10I=1", "      DO10I=(1+2)"} {
+	for _, deck := range []string{"      DO10I=1", "      DO10I=(1+2)", "      DO10I=IMAT(1,2)"} {
 		stmts := read(t, deck)
 		p := parser{Statement: stmts[0]}
 		stmt, err := p.parseStatement()
@@ -71,9 +71,9 @@ func TestStatementClassification(t *testing.T) {
 	}
 	requireFailure(t, "      DO10I=1\n      STOP", source.Unsupported, 1, 7, "floating-point variable DO10I")
 	requireFailure(t, "      DO10I=1.5\n      STOP", source.Unsupported, 1, 13, "floating-point literal")
-	requireFailure(t, "      DO10I=F(1,2)\n      STOP", source.Unsupported, 1, 14, "function call or array reference")
+	requireFailure(t, "      I=XABSF(1+2)\n      STOP", source.Unsupported, 1, 14, "function call XABSF")
 	requireFailure(t, "      PRINTX=1\n      STOP", source.Unsupported, 1, 7, "floating-point variable PRINTX")
-	requireFailure(t, "      FORMAT(I5)=1\n      STOP", source.Unsupported, 1, 13, "subscripted assignment")
+	requireFailure(t, "      FORMAT(I5)=1\n      STOP", source.MalformedSource, 1, 7, "DIMENSION for FORMAT")
 
 	program := parse(t, "      DO10I=1,1\n   10 CONTINUE\n      STOP")
 	if loop, ok := program.Instructions[0].Op.(*Loop); !ok || loop.End != 1 {
