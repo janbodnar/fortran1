@@ -1,38 +1,33 @@
 # FORTRAN I (1957) interpreter specification
 
-Batch 1 baseline. The target is the IBM 704 FORTRAN source language
-released in April 1957. Build a Linux command-line interpreter in Go for
-ZetCode’s historical examples. Credit transcripts as “FORTRAN I (1957)
-reimplementation.” The first deliverable is a working subset. Compiler
-optimization, machine instruction simulation, and physical devices are out
-of scope.
+The interpreter runs a subset of the IBM 704 FORTRAN source language
+released in April 1957. It runs on Linux and supports historical examples
+for ZetCode’s Fortran series. Credit transcripts as “FORTRAN I (1957)
+reimplementation.” Compiler optimization, machine instruction simulation,
+and physical devices are out of scope.
 
-[Original brief](preliminary.md) · [Work batches](batches.md) ·
-[Evidence](CONFORMANCE.md) · [Decisions](COMPATIBILITY.md) ·
-[Acceptance matrix](docs/requirements.md) · [Deck inventory](testdata/examples.md)
+[Historical evidence](conformance.md) · [Compatibility decisions](compatibility.md)
+· [Verification](verification.md) · [Deck inventory](deck-inventory.md)
 
 ## 1. Evidence and release scope
 
-Use the source register in CONFORMANCE.md. Check amendments and corrections
-against dated release evidence before marking a rule confirmed for April.
-Record the applicable edition, page, conflicting evidence and disposition.
-Keep the historical evidence, implementation status and host choices in
-separate fields. Later compilers may corroborate a shared example when the
-version is known. They cannot establish April availability on their own.
+The target is IBM’s April 1957 release, FORTRAN 4-1-4-1. The 1954 proposal,
+FORTRAN II, and modern Fortran provide comparison material. A later compiler
+run can corroborate an example or behavior shared across releases when the
+compiler version is known. Evidence of April availability comes from dated
+sources around the original release.
 
-The first four batches use the grammar below. Sections 5–7 describe the
-extensions to that grammar. The historical evidence register records the
-implemented and deferred statements. Resolve conflicts before implementing
-the affected behavior.
-Preserve the original text of any corrected deck alongside the adaptation.
+The [conformance register](conformance.md) records the historical sources,
+implemented and deferred statements, and open questions about revisions
+and behavior. The [deck inventory](deck-inventory.md) records original
+transcriptions, their adaptations, and the basis for expected results.
 
 ## 2. Host interface and execution model
 
-Use the Linux conventions in COMPATIBILITY.md. The CLI command is
-`fortran1 run <deck>`. A line of source represents a physical card.
-Keep source input, data input, printer output and diagnostics independent.
-The CLI opens the source file and supplies streams to the Go core. Each run
-starts with fresh variables, control state and I/O cursors.
+The CLI command is `fortran1 run <deck>`. Each line in the source file
+represents a physical card. The CLI opens the source file and supplies separate
+streams for data input, printer output and diagnostics. Each run starts with
+fresh variables, control state and I/O cursors. [Linux compatibility conventions](compatibility.md)
 
 Process the whole source before execution. Retain the card and column of
 each contributing character. Build positioned statements, collect labels,
@@ -48,7 +43,7 @@ already emitted records on runtime failure. A failed write must reach the CLI.
 Keep optional execution limits in the host layer and identify their effects
 as host policy.
 
-## 3. Cards and first grammar
+## 3. Source cards and summation grammar
 
 Extract columns 1–5 for the label, 6 for continuation, 7–72 for statement
 text and 73–80 for identification. Ignore identification in parsing and
@@ -58,9 +53,9 @@ syntax outside counted text. Use Appendix A and D-CARD for character mapping. Pr
 Classify a statement from its complete form, allowing names that begin with
 statement keywords. [Manual, source cards](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=9)
 
-The initial grammar below describes the minimum runnable subset after card
-assembly. Quoted tokens are literal. A label comes from the card field.
-The general expression grammar and full DO syntax are later extensions.
+This grammar covers the integer summation example after card assembly.
+Quoted tokens are literal. A label comes from the card field. Sections 5–7
+cover the broader expression, control, I/O and function forms.
 
 ```text
 statement  = [label] (assignment | loop | "CONTINUE" | print | "STOP")
@@ -85,12 +80,10 @@ Only the initial or parenthesized expression may start with a sign. Apply
 multiplication and division before addition and subtraction. Within each
 level evaluate left to right.
 
-The initial DO requires positive ascending bounds, an executable first
-statement and a following labeled CONTINUE. Apply D-DO for index and range
-validation. PRINT takes a single fixed-point variable and refers to a labeled
-FORMAT. Require bare STOP as the last executable statement in the initial
-subset, including when a FORMAT follows it. A numbered STOP and terminal
-transfers are later forms. Report them as unsupported in the initial subset. [Manual, variables](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=12)
+The summation DO has positive bounds, an executable first statement and a
+labeled CONTINUE terminal. D-DO defines index and range validation. Its PRINT
+takes one fixed-point variable and refers to a labeled FORMAT. A bare STOP
+ends the program. [Manual, variables](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=12)
 · [Addenda VII–VIII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=4)
 
 ## 4. First acceptance deck
@@ -168,7 +161,8 @@ case and does not establish a bound against IBM's original power routine.
 [Manual, power grammar](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=17)
 · [Addendum XII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=5)
 
-Batch 5 adds these fixed-point control forms to §3.
+The interpreter supports arithmetic IF, direct GO TO, and labeled DO with
+constant or variable bounds and an optional increment.
 
 ```text
 arithmeticIf = "IF" "(" sum ")" label "," label "," label
@@ -212,9 +206,8 @@ transfer exit the same reference uses the preserved current value.
 
 ## 6. Arrays and formatted I/O
 
-Batch 6 extends the grammar in §3 with declarations and element
-references. Batch 7 permits both variable modes in declarations and
-element references.
+DIMENSION declares fixed- or floating-point arrays. Element references
+follow the same variable mode rules as scalars.
 
 ```text
 dimension   = "DIMENSION" declaration { "," declaration }
@@ -324,13 +317,12 @@ name. The interpreter computes the nonnegative square root in the
 27-bit floating model and reports a runtime error for a negative input.
 These rules define the host implementation of the routine. The April tape
 routine’s rounding and negative-argument behavior remain unverified.
-Other tape functions are diagnosed by name until selected examples need
-them. [IBM shipment letter](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Backus_to_Greenstadt-1957_04_24.pdf#page=2)
+The interpreter reports unavailable tape functions by name. [IBM shipment letter](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Backus_to_Greenstadt-1957_04_24.pdf#page=2)
 
 ## 8. Release criteria
 
-Follow the acceptance matrix through the normal CLI. Include negative decks,
-stream failures and repeated runs. Compare expected values with independent
-derivations or recorded historical output. Publish reproducible build and run
-commands, limits, numerical departures, deferred features and example status.
-Report the tested subset and evidence gaps for each release.
+Release verification covers successful and failing decks, stream failures,
+and repeated runs. Expected records come from independent calculations or
+surviving historical evidence. The release documentation records the supported
+subset, host limits, numerical conventions and evidence gaps.
+[Verification commands](verification.md#run-the-checks)

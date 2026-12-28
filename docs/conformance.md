@@ -15,6 +15,7 @@ numbers below are one-based and include cover sheets.
 | O | [Preliminary Operator’s Manual, April 1957](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Prelim_Oper_Man-1957_04_07.pdf) | PDF 4–5 describes printer, EOF stops and the tape librarian |
 | L | [Backus to Greenstadt, April 24, 1957](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Backus_to_Greenstadt-1957_04_24.pdf) | PDF 1–2 identifies the release, mailed documents and shipped library |
 | D | [CHM FORTRAN archive and documentation catalogue](https://softwarepreservation.computerhistory.org/FORTRAN/index.html#documentation) | Edition dates, surviving sources and subsequent releases |
+| F | [Fran Allen’s technological review of FORTRAN](https://softwarepreservation.computerhistory.org/FORTRAN/paper/Allen-technological_review_FORTRAN-1982.pdf) | History of the optimizing compiler |
 
 ## Findings
 
@@ -34,15 +35,15 @@ numbers below are one-based and include cover sheets.
 | Arrays | M PDF 12–13 and 37. DIMENSION must precede the first use of each array. Each array has one to three axes with unsigned fixed-point extents. A subscript is a constant or one fixed scalar with an optional constant multiplier and displacement. The first index varies fastest as 704 addresses decrease. A IX amends the whole-array formatted I/O shorthand in M PDF 27 to traverse that sequence in reverse. | T-ARRAY, T-IO, D-ARRAY |
 | Built-ins | M PDF 15 documents the baseline 14. A III adds FLOATF, XFIXF, SIGNF and XSIGNF. L PDF 1 lists the addenda among the initial shipment materials. All 18 signatures are implemented. The table scan confirms the numeric suffixes 0 and 1 and the ≥2 extrema arity. The letter does not identify a revision of the surviving addenda or demonstrate the executable behavior of each entry. | T-FUNC |
 | Statement functions | A II and dated P2 PDF 14–15 both document them around release. The interpreter follows A II by requiring definitions before the first executable statement. Definitions use distinct scalar dummies, current free variables, and references to earlier definitions. P2 gives the earlier placement rule of putting definitions first. | T-FUNC |
-| Tape library | L PDF 2 lists seven shipped floating-to-floating functions from six routines. SINF, COSF, EXPF, ATANF, LOGF, SQRTF and TANHF. Batch 9 implements SQRTF for the adapted GXXF example. The letter identifies its SHARE source as CL SQR3 and float-to-float signature. D-LIB specifies the interpreter domain and precision. | T-FUNC, D-LIB |
+| Tape library | L PDF 2 lists seven shipped floating-to-floating functions from six routines. SINF, COSF, EXPF, ATANF, LOGF, SQRTF and TANHF. The interpreter implements SQRTF for the adapted GXXF example. The letter identifies its SHARE source as CL SQR3 and float-to-float signature. D-LIB specifies the interpreter domain and precision. | T-FUNC, D-LIB |
 | Historical example programs | M PDF 48–50 supplies the largest-value deck, its print-wheel layout, and a binary-tape fragment for symmetric off-diagonal entries. P2 PDF 14 supplies the GXXF fragment. T-DECK checks their adaptations with independently derived data and outputs. The two October originals also serve as unsupported-feature regression cases. | T-DECK |
 
 ## Evidence limits
 
 The release claim covers the tested source-language subset and the Linux
-conventions in [COMPATIBILITY.md](COMPATIBILITY.md). Its executable checks
+conventions in [compatibility decisions](compatibility.md). Its executable checks
 use independently derived expected records and the surviving listings
-and format descriptions. [Acceptance and coverage audit](docs/requirements.md#batch-11-checks)
+and format descriptions. [Acceptance and coverage audit](verification.md#run-the-checks)
 
 - The April shipment letter lists addenda, and the project follows the
   surviving copy including the appended FORMAT correction. The specific
@@ -54,7 +55,7 @@ and format descriptions. [Acceptance and coverage audit](docs/requirements.md#ba
   the CL SQR3 tape routine remains unverified.
 - The available listings document the example algorithms and print layout.
   Exact April compiler printer equivalence remains unverified. The
-  [deck inventory](testdata/examples.md) identifies project-supplied data,
+  [deck inventory](deck-inventory.md) identifies project-supplied data,
   source adaptations and the separate modern compiler comparison.
 
 ## Statement inventory
@@ -64,16 +65,16 @@ definition in A II. Bare and numbered STOP are listed separately to show scope.
 
 | Statements | Disposition |
 | --- | --- |
-| Arithmetic formula, DO, CONTINUE, bare STOP, FORMAT, PRINT | Initial forms in Batches 3–4. Batch 5 extends DO, Batches 6–7 extend arithmetic, and Batch 8 implements decimal READ and PRINT |
-| Direct GO TO, arithmetic IF | Direct transfers and fixed-point IF implemented in Batch 5. Floating IF expressions implemented in Batch 7 |
+| Arithmetic formula, DO, CONTINUE, bare STOP, FORMAT, PRINT | Implemented. The [specification](specification.md) covers arithmetic modes, DO control, and formatted output |
+| Direct GO TO, arithmetic IF | Implemented, with fixed- and floating-point expressions in arithmetic IF |
 | Assigned GO TO, ASSIGN, computed GO TO, numbered STOP | Deferred. Select when a retained acceptance deck requires them |
 | SENSE LIGHT, IF (SENSE LIGHT), IF (SENSE SWITCH), IF ACCUMULATOR OVERFLOW, IF QUOTIENT OVERFLOW, IF DIVIDE CHECK, PAUSE | Deferred console and machine-state operations |
-| READ | Implemented in Batch 8 with a separate formatted data stream |
+| READ | Implemented with a separate formatted data stream |
 | PUNCH, READ INPUT TAPE, WRITE OUTPUT TAPE, READ TAPE, READ DRUM, WRITE TAPE, WRITE DRUM, END FILE, REWIND, BACKSPACE | Deferred peripheral operations |
-| DIMENSION | Fixed-point arrays implemented in Batch 6. Floating-point arrays implemented in Batch 7 |
+| DIMENSION | Implemented for fixed- and floating-point arrays |
 | EQUIVALENCE | Deferred storage association |
 | FREQUENCY | Deferred compiler hint. Historical adaptations may omit it with a recorded justification |
-| Statement function | Implemented in Batch 9 |
+| Statement function | Implemented |
 
 The six deferred April tape-library functions are SINF, COSF, EXPF,
 ATANF, LOGF and TANHF. SQRTF is available under D-LIB.

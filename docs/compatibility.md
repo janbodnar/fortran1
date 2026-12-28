@@ -1,7 +1,7 @@
 # Compatibility decisions
 
 These decisions define the Linux interpreter contract. Source IDs refer to
-the [evidence register](CONFORMANCE.md).
+the [evidence register](conformance.md).
 
 | ID | Decision and rationale | Test |
 | --- | --- | --- |
