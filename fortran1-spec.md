@@ -20,15 +20,15 @@ Keep the historical evidence, implementation status and host choices in
 separate fields. Later compilers may corroborate a shared example when the
 version is known. They cannot establish April availability on their own.
 
-The first four batches use the grammar below. Section 5 extends the control
-grammar from Batch 5. The historical evidence register
-records which remaining statements are planned, deferred or unresolved. Extend the grammar alongside each
-later feature. Resolve conflicts before implementing the affected behavior.
+The first four batches use the grammar below. Sections 5–7 describe the
+extensions to that grammar. The historical evidence register records the
+implemented and deferred statements. Resolve conflicts before implementing
+the affected behavior.
 Preserve the original text of any corrected deck alongside the adaptation.
 
 ## 2. Host interface and execution model
 
-Use the proposed Linux conventions in COMPATIBILITY.md. The first command is
+Use the Linux conventions in COMPATIBILITY.md. The CLI command is
 `fortran1 run <deck>`. A line of source represents a physical card.
 Keep source input, data input, printer output and diagnostics independent.
 The CLI opens the source file and supplies streams to the Go core. Each run

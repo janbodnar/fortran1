@@ -119,7 +119,12 @@ from the FORTRAN I output made the remaining bytes match both runs,
 including spacing and LF. This compares the shared calculation and
 visible columns across dialects.
 
-## Excluded historical output
+## Excluded historical material
+
+MAX-01 requires FREQUENCY and numbered STOP. SYM-01 requires binary tape
+operations and completion of the enclosing program. FUNC-01 supplies only
+the two formulas. The runnable adaptations have distinct IDs and supply
+the needed host I/O, data or enclosing statements as described above.
 
 The IBM examples above provide source listings and specifications for
 their results. The sources checked for Batch 10 had no preserved printer
@@ -129,3 +134,6 @@ approximately 1958. That record belongs to a different program with
 an unconfirmed compiler revision and was excluded from the selected
 comparisons. [CHM source catalogue](https://softwarepreservation.computerhistory.org/FORTRAN/index.html)
 · [Archived matrix inversion listing and output](https://archive.computerhistory.org/resources/text/Fortran/102679230.05.01.acc.pdf)
+
+The [Batch 11 release checks](../docs/requirements.md#batch-11-checks)
+rebuild the executable and compare all ten runnable fixture outputs.

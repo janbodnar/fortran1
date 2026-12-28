@@ -2,9 +2,11 @@
 
 [Specification](../fortran1-spec.md) · [Batch plan](../batches.md)
 
-T-EVID, T-CARD, T-PARSE, T-FIX, T-SUM, T-CTRL, T-ARRAY, T-FLOAT, T-IO, T-FUNC and T-DECK passed. Retain these IDs as tests are added. Link each row
-to concrete test names, source pages or decision IDs and verification results.
-Mark historical expectations and Linux conventions separately in each group.
+T-EVID, T-CARD, T-PARSE, T-FIX, T-SUM, T-CTRL, T-ARRAY, T-FLOAT, T-IO,
+T-FUNC, T-DECK and T-RELEASE passed. Retain these IDs as tests are added.
+Link each row to concrete test names, source pages or decision IDs and
+verification results. Mark historical expectations and Linux conventions
+separately in each group.
 
 | Batch | Requirement | Test group | Coverage | Status |
 | --- | --- | --- | --- | --- |
@@ -19,7 +21,7 @@ Mark historical expectations and Linux conventions separately in each group.
 | 8 | R-IO | T-IO | READ, PRINT, array transfer, carriage control and format termination | Passed |
 | 9 | R-FUNC | T-FUNC | Built-in and tape signatures, statement-function binding, call scope and numeric results | Passed |
 | 10 | R-DECK | T-DECK | Historical transcriptions and adaptations, independent output, repeat runs and failures | Passed |
-| 11 | R-RELEASE | T-RELEASE | Fresh build, documented command examples and coverage audit | Planned |
+| 11 | R-RELEASE | T-RELEASE | Fresh build, documented command examples and coverage audit | Passed |
 
 ## Batch 1 checks
 
@@ -100,8 +102,9 @@ All three commands passed.
 sums 1, 3, 6, 10 and 15 by inserting a PRINT before the loop terminal in a
 test-only copy of SUM-01. The unchanged deck prints `20 20 20 31 35 0a`.
 The NEG-01 deck uses bounds 3 through 6, subtracts each index from zero,
-and prints `20 20 20 2d 31 38 0a`. The [CLI tests](../cmd/fortran1/main_test.go)
-check stdout, stderr, status, missing paths, and usage errors.
+and prints `20 20 20 2d 31 38 0a`. The [CLI deck tests](../cmd/fortran1/deck_test.go) check stdout, stderr and
+status. [CLI error tests](../cmd/fortran1/main_test.go) cover missing paths
+and usage errors.
 
 T-FIX checks the D-FIX signed magnitude range and intermediate reduction,
 division toward zero and division by zero, and undefined variable reads.
@@ -219,7 +222,7 @@ a run. Whole-array order and explicit nested implied DO order are checked
 against the manual and Addendum IX.
 
 IO-01 reads two cards and writes three printer records. The
-[CLI test](../cmd/fortran1/main_test.go) verifies exact bytes, empty stderr
+[CLI deck test](../cmd/fortran1/deck_test.go) verifies exact bytes, empty stderr
 and status 0. The five earlier fixtures also matched their expected stdout.
 
 ```sh
@@ -253,7 +256,7 @@ order, and non-executable labels. [Runtime tests](../internal/interpreter/functi
 cover all 18 built-ins, SQRTF, signed remainders, out-of-range conversions,
 dummy and free-variable scope, and subscripted actual arguments.
 
-The [CLI test](../cmd/fortran1/main_test.go) compares FUNC-01A against an
+The [CLI deck test](../cmd/fortran1/deck_test.go) compares FUNC-01A against an
 independent decimal substitution result. The width-twelve record contains
 four spaces, `108.2714`, and LF. The CLI exited 0 with empty stderr. All
 six earlier CLI fixtures also matched their expected stdout.
@@ -316,3 +319,61 @@ for source in testdata/original/*.deck testdata/adapted/*.deck; do
 done
 git diff --check
 ```
+
+## Batch 11 checks
+
+Run these commands from the repository root in a fresh checkout. The Go
+tests exercise the CLI entry point and the underlying interpreter. The
+loop runs a newly built executable against every runnable deck and checks
+successful exit, exact stdout and empty stderr. The temporary directory
+holds the executable and captured output.
+
+```sh
+(
+    set -eu
+    go test -count=1 -timeout=30s ./...
+    go vet ./...
+    check_dir=$(mktemp -d)
+    trap 'rm -rf "$check_dir"' EXIT
+    go build -o "$check_dir/fortran1" ./cmd/fortran1
+    for source in testdata/original/*.deck testdata/adapted/*.deck; do
+        stem=${source%.deck}
+        data=/dev/null
+        if [ -f "$stem.data" ]; then data=$stem.data; fi
+        "$check_dir/fortran1" run "$source" < "$data" > "$check_dir/stdout" 2> "$check_dir/stderr"
+        cmp "$stem.stdout" "$check_dir/stdout"
+        test ! -s "$check_dir/stderr"
+    done
+)
+```
+
+The [README examples](../README.md#build-and-run) show exact logical stdout
+for SUM-01, IO-01 and ZET-01, including the first carriage-control byte and
+all padding. Their expected records are kept in the [deck inventory](../testdata/examples.md).
+The [Batch 10 checks](#batch-10-checks) record the comparison with the
+published FORTRAN 66 and Fortran 2018 examples.
+
+| Release claim | Evidence or decision | Representative checks |
+| --- | --- | --- |
+| Source card fields, continuation limit, lexical blanks, positions, pre-execution label resolution | M PDF 9–12 and 51, D-CARD | T-CARD `TestCardAssembly`, `TestContinuationLimit`, `TestHollerith` and `TestBadCards`. T-PARSE `TestLabelAndRangeFailures`. T-DECK `TestRejectedDecks` |
+| Arithmetic, powers, and both assignment conversions | M PDF 11–12 and 16–18, A IV and XII, H PDF 8, D-FIX and D-FLOAT | T-FIX `TestFixedArithmetic`. T-FLOAT `TestPowerClassesInSource`, `TestDecimalRoundsDirectly`, `TestRangeAndPrimitiveRounding`, and `TestFloatingAssignmentLimits` |
+| Arithmetic IF, direct GO TO, CONTINUE, bare STOP, and DO with variable parameters and shared terminals | M PDF 19–25, A V and VII–VIII, D-DO, D-HALT and D-TRANSFER | T-CTRL `TestArithmeticIfAndDirectGoTo`, `TestDOParametersAndTerminals`, and `TestControlRuntimeFailures`. T-FIX `TestLoopBoundariesAndStop` |
+| DIMENSION, indexed storage, both numeric modes, and bounds | M PDF 12–13 and 37, D-ARRAY | T-ARRAY `TestDimensionLayout`, `TestDimensionAndSubscriptFailures`, `TestArrayStorageOrder`, and `TestArrayRuntimeFailures`. T-FLOAT `TestFloatingDeck` |
+| READ and PRINT lists, FORMAT fields and groups, scaling, reversion, and carriage control | M PDF 26–31, A IX and corrected X, D-PRINT, D-FORMAT, D-DATA and D-DECIMAL | T-IO `TestFormatFields`, `TestIOBindingFailures`, `TestFormattedTransfers`, `TestFormattedTransferFailures`, and `TestFormattedRecordBoundaries` |
+| Eighteen built-ins, statement functions, and SQRTF | M PDF 14–15, A II–III, P2 PDF 14–15, L PDF 2, D-FUNC and D-LIB | T-FUNC `TestFunctionBindingFailures`, `TestInstalledFunctionResults`, `TestStatementFunctionScope`, and `TestFunctionRuntimeFailures` |
+| CLI exit status and streams, record preservation on failure, and fresh state per run | D-CLI, D-PRINT and D-HALT | T-DECK `TestDeckAcceptance`, `TestRejectedDecks`, `TestDeckRepeatedRuns`, and `TestDeckStreamFailures`. `TestCLIErrors` in [CLI error tests](../cmd/fortran1/main_test.go) |
+
+See the [statement inventory](../CONFORMANCE.md#statement-inventory) for
+deferred features, [evidence limits](../CONFORMANCE.md#evidence-limits) for
+remaining historical uncertainties, and [excluded historical material](../testdata/examples.md#excluded-historical-material)
+for the decks and records outside the successful comparisons.
+
+T-RELEASE passed on Linux amd64 with Go 1.27.0 in a fresh local checkout
+with the Batch 11 patch applied. The built executable matched all ten
+stdout fixtures byte for byte and reproduced the three README transcripts.
+Unit tests, vet and `go test -race -count=1 -timeout=40s ./...` passed.
+The release commands also passed in a fresh checkout with Go 1.22.12,
+including the unit tests, vet and all ten stdout fixture comparisons.
+Local documentation links and the coverage table’s named tests resolved.
+The compiled executable returned the expected diagnostics, exit codes and
+stdout for missing labels, bad subscripts, data EOF and incorrect CLI usage.

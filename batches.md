@@ -14,10 +14,10 @@ runnable Linux release candidate for the summation example.
 | 5 | Arithmetic IF, GO TO and DO semantics | Yes |
 | 6 | Arrays, DIMENSION and storage layout | Yes |
 | 7 | Floating-point arithmetic and conversions ★ | Yes |
-| 8 | Formatted input and expanded output | No |
-| 9 | Built-ins, statement functions and library routines | No |
-| 10 | Historical programs and acceptance tests | No |
-| 11 | Documentation and conformance audit ★ | No |
+| 8 | Formatted input and expanded output | Yes |
+| 9 | Built-ins, statement functions and library routines | Yes |
+| 10 | Historical programs and acceptance tests | Yes |
+| 11 | Documentation and conformance audit ★ | Yes |
 
 ## Common preamble
 
@@ -144,7 +144,7 @@ then publish the repository to GitHub.
 
 **Done when** · In a clean checkout run the verification commands below and reproduce the tutorial transcripts. Each claimed feature has a test. List deferred statements, hardware behavior, excluded decks and remaining uncertainties.
 
-**Verification** · T-RELEASE.
+**Verification** · T-RELEASE passed. See the [Batch 11 checks](docs/requirements.md#batch-11-checks).
 
 ## Linux verification from Batch 4
 

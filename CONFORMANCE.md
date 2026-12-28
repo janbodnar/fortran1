@@ -1,6 +1,6 @@
 # Historical evidence register
 
-Batch 1 targets FORTRAN 4-1-4-1, the first IBM 704 release. PDF page
+The project targets FORTRAN 4-1-4-1, the first IBM 704 release. PDF page
 numbers below are one-based and include cover sheets.
 
 | ID | Source | Use |
@@ -37,12 +37,25 @@ numbers below are one-based and include cover sheets.
 | Tape library | L PDF 2 lists seven shipped floating-to-floating functions from six routines. SINF, COSF, EXPF, ATANF, LOGF, SQRTF and TANHF. Batch 9 implements SQRTF for the adapted GXXF example. The letter identifies its SHARE source as CL SQR3 and float-to-float signature. D-LIB specifies the interpreter domain and precision. | T-FUNC, D-LIB |
 | Historical example programs | M PDF 48–50 supplies the largest-value deck, its print-wheel layout, and a binary-tape fragment for symmetric off-diagonal entries. P2 PDF 14 supplies the GXXF fragment. T-DECK checks their adaptations with independently derived data and outputs. The two October originals also serve as unsupported-feature regression cases. | T-DECK |
 
-The appended correction to A X governs the project’s formatted I/O. Its
-precise distribution date is unverified. No April compiler run or bit-level
-arithmetic or printer comparison was performed. T-IO verifies the documented
-field rules and identifies Linux I/O and rounding behavior in the compatibility
-decisions. T-FUNC verifies the scanned signatures and the documented host conversion
-limits. A runnable April release and its CL SQR3 routine were unavailable for comparison.
+## Evidence limits
+
+The release claim covers the tested source-language subset and the Linux
+conventions in [COMPATIBILITY.md](COMPATIBILITY.md). Its executable checks
+use independently derived expected records and the surviving listings
+and format descriptions. [Acceptance and coverage audit](docs/requirements.md#batch-11-checks)
+
+- The April shipment letter lists addenda, and the project follows the
+  surviving copy including the appended FORMAT correction. The specific
+  revision shipped and the correction’s distribution date are unverified.
+- The arithmetic model specifies evaluation order, rounding and failures
+  at source level. Instruction execution, compiler optimization,
+  machine indicators, console display and peripheral effects are outside
+  the interpreter’s scope. Bit-level behavior against an April compiler and
+  the CL SQR3 tape routine remains unverified.
+- The available listings document the example algorithms and print layout.
+  Exact April compiler printer equivalence remains unverified. The
+  [deck inventory](testdata/examples.md) identifies project-supplied data,
+  source adaptations and the separate modern compiler comparison.
 
 ## Statement inventory
 
@@ -60,4 +73,7 @@ definition in A II. Bare and numbered STOP are listed separately to show scope.
 | DIMENSION | Fixed-point arrays implemented in Batch 6. Floating-point arrays implemented in Batch 7 |
 | EQUIVALENCE | Deferred storage association |
 | FREQUENCY | Deferred compiler hint. Historical adaptations may omit it with a recorded justification |
-| Statement function | Batch 9 |
+| Statement function | Implemented in Batch 9 |
+
+The six deferred April tape-library functions are SINF, COSF, EXPF,
+ATANF, LOGF and TANHF. SQRTF is available under D-LIB.
