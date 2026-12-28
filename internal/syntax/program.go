@@ -90,6 +90,14 @@ type FormattedIO struct {
 	Items  []IOItem
 }
 
+// WordIO transfers machine words without a FORMAT.
+type WordIO struct {
+	Device   Device
+	Unit     Expression // tape unit or drum number
+	Location Expression // first drum location, nil for a tape
+	Items    []IOItem   // empty if READ TAPE skips a record
+}
+
 type Continue struct{}
 
 // Stop holds the octal number shown on the 704 console. A bare STOP has none.
@@ -142,6 +150,7 @@ func (*ComputedGoTo) operation()  {}
 func (*AssignedGoTo) operation()  {}
 func (*Assign) operation()        {}
 func (*FormattedIO) operation()   {}
+func (*WordIO) operation()        {}
 func (Continue) operation()       {}
 func (Stop) operation()           {}
 func (Pause) operation()          {}

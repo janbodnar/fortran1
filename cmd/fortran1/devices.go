@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -76,17 +77,16 @@ func (d *devices) closePunch() error {
 	return nil
 }
 
+// saveTapes writes no file unless every named tape can be saved.
 func (d *devices) saveTapes() error {
-	for _, tape := range d.save {
-		file, err := os.Create(tape.path)
-		if err != nil {
-			return hostFailure("open tape file", err)
+	records := make([]bytes.Buffer, len(d.save))
+	for i, tape := range d.save {
+		if err := d.tapes[tape.unit-1].Save(&records[i]); err != nil {
+			return hostFailure(fmt.Sprintf("save tape %d", tape.unit), err)
 		}
-		err = d.tapes[tape.unit-1].Save(file)
-		if closeErr := file.Close(); err == nil {
-			err = closeErr
-		}
-		if err != nil {
+	}
+	for i, tape := range d.save {
+		if err := os.WriteFile(tape.path, records[i].Bytes(), 0o666); err != nil {
 			return hostFailure("write tape file", err)
 		}
 	}

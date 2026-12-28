@@ -84,6 +84,16 @@ OVERFLOW`, `IF QUOTIENT OVERFLOW` and `IF DIVIDE CHECK` test a trigger and turn
 it off. The interpreter stops at such an event unless the deck tests for it.  
 [IBM reference manual, control statements][ibm-control]  
 
+**Drum.** A rotating cylinder with a magnetic surface that held 2,048 words  
+in numbered locations. The interpreter provides eight drums, which start empty  
+on every run.  
+[IBM reference manual, READ DRUM](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=34)  
+
+**Binary record.** A tape record that holds machine words instead of  
+characters. `WRITE TAPE` writes one and `READ TAPE` reads it, both without a  
+`FORMAT`.  
+[IBM reference manual, WRITE TAPE](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=35)  
+
 **Labeled DO and CONTINUE.** In `DO 10 I=1,5`, the loop includes the statement  
 labeled 10. A labeled `CONTINUE` supplies an endpoint that does no arithmetic  
 or data transfer. [IBM reference manual, DO and CONTINUE][ibm-do]  

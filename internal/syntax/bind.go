@@ -76,6 +76,10 @@ func bind(statements []statement) (*Program, error) {
 			if err := bindIO(&symbols, program, labels, op, active); err != nil {
 				return nil, err
 			}
+		case *WordIO:
+			if err := symbols.bindWordIO(op, active); err != nil {
+				return nil, err
+			}
 		case *TapeControl:
 			if err := symbols.bindTapeUnit(op.Unit); err != nil {
 				return nil, err

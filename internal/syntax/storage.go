@@ -192,7 +192,9 @@ func checkControlWrites(program *Program) error {
 		case *Loop:
 			err = program.checkWrite(active, op.Index, "DO redefines")
 		case *FormattedIO:
-			err = program.checkIOWrites(op, op.Items, active)
+			err = program.checkIOWrites(op.Device, op.Items, active)
+		case *WordIO:
+			err = program.checkIOWrites(op.Device, op.Items, active)
 		}
 		if err != nil {
 			return err
@@ -201,18 +203,18 @@ func checkControlWrites(program *Program) error {
 	return nil
 }
 
-func (p *Program) checkIOWrites(op *FormattedIO, items []IOItem, active *Loop) error {
+func (p *Program) checkIOWrites(device Device, items []IOItem, active *Loop) error {
 	for _, item := range items {
 		var err error
 		switch v := item.(type) {
 		case *Variable:
-			if op.Device.Reads() {
-				err = p.checkWrite(active, v, op.Device.statement()+" redefines")
+			if device.Reads() {
+				err = p.checkWrite(active, v, device.statement()+" redefines")
 			}
 		case *ImpliedDO:
 			err = p.checkWrite(active, v.Bounds.Index, "DO redefines")
 			if err == nil {
-				err = p.checkIOWrites(op, v.Items, v.Bounds)
+				err = p.checkIOWrites(device, v.Items, v.Bounds)
 			}
 		}
 		if err != nil {

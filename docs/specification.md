@@ -378,6 +378,34 @@ D-PUNCH and D-TAPE to the files.
 ·  
 [Manual, END FILE, REWIND and BACKSPACE](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=36)  
 
+Four statements transfer machine words without a FORMAT.  
+
+```text
+words    = "READ TAPE" unit [ "," list ]
+         | "WRITE TAPE" unit "," list
+         | ("READ DRUM" | "WRITE DRUM") drum "," location "," names
+drum     = unsigned | fixedName
+location = unsigned | fixedName
+names    = name { "," name }
+```
+
+WRITE TAPE writes one record with one word for each list item. READ TAPE reads  
+one record and moves the tape behind it, even if the list is shorter. Without  
+a list, it skips one record or one file mark. Decimal and binary records can  
+stand on the same tape, but each kind needs its own READ statement.  
+
+A drum is 1 through 8 and a location is taken modulo 2048. A drum list holds  
+only names without subscripts. An array name transfers the whole array, first  
+element first. On tape, the name of an array follows the reversed order that  
+READ and PRINT use. The manual limits the complexity of tape lists for reasons  
+of timing. The interpreter does not enforce these limits. Apply D-WORD and  
+D-DRUM to the words.  
+[Manual, READ TAPE and READ DRUM](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=34)  
+·  
+[Manual, WRITE TAPE and WRITE DRUM](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=35)  
+·  
+[Manual, lists for binary tape](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=44)  
+
 ## 7. Functions and small runtime
 
 Function names have four to seven alphanumeric characters, begin with a letter  

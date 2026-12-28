@@ -51,17 +51,11 @@ func (s storage) load(variable *syntax.Variable) (float64, error) {
 // read returns the number at an address in the mode of the variable. A number
 // that was stored in the other mode is decoded again from its 704 word.
 func (s storage) read(variable *syntax.Variable, address int) (float64, error) {
-	cell := &s.cells[address]
-	if cell.label {
-		return 0, variableFailure(variable, "variable %s holds statement label %d", variable.Name, int(cell.value))
+	cell, err := s.word(variable, address)
+	if err != nil {
+		return 0, err
 	}
-	kind := "variable"
-	if variable.Array != nil {
-		kind = "array element"
-	}
-	if !cell.defined {
-		return 0, variableFailure(variable, "undefined %s %s", kind, variable.Name)
-	}
+	kind := storageKind(variable)
 	if cell.mode == variable.Mode() {
 		return cell.value, nil
 	}
@@ -77,6 +71,25 @@ func (s storage) read(variable *syntax.Variable, address int) (float64, error) {
 		return value, nil
 	}
 	return 0, variableFailure(variable, "%s %s holds the word %s, which is not a floating-point number", kind, variable.Name, word)
+}
+
+// word returns the cell at an address, whatever the mode of its number.
+func (s storage) word(variable *syntax.Variable, address int) (cell, error) {
+	word := s.cells[address]
+	if word.label {
+		return cell{}, variableFailure(variable, "variable %s holds statement label %d", variable.Name, int(word.value))
+	}
+	if !word.defined {
+		return cell{}, variableFailure(variable, "undefined %s %s", storageKind(variable), variable.Name)
+	}
+	return word, nil
+}
+
+func storageKind(variable *syntax.Variable) string {
+	if variable.Array != nil {
+		return "array element"
+	}
+	return "variable"
 }
 
 func (s storage) scalar(variable *syntax.Variable) *cell {

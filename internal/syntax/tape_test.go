@@ -60,7 +60,54 @@ func TestTapeSourceFailures(t *testing.T) {
 			requireFailure(t, tt.deck, source.MalformedSource, tt.card, tt.column, tt.message)
 		})
 	}
-	for statement, column := range map[string]int{"READ TAPE 3,I": 7, "WRITE TAPE 3,I": 7, "READ DRUM 1,0,I": 7, "WRITE DRUM 1,0,I": 7} {
-		requireFailure(t, "      "+statement+end, source.Unsupported, 1, column, "statement")
+}
+
+func TestWordStatements(t *testing.T) {
+	program := parse(t, `      DIMENSION A(3)
+      WRITE TAPE 10,I,(A(J),J=1,3)
+      READ TAPE N,A
+      READ TAPE 3
+      WRITE DRUM 8,32767,A,X
+      READ DRUM I,J,X,A
+      STOP`)
+	want := []struct {
+		device Device
+		items  int
+	}{{OutputWordTape, 2}, {InputWordTape, 1}, {InputWordTape, 0}, {OutputDrum, 2}, {InputDrum, 2}}
+	for pc, want := range want {
+		op, ok := program.Instructions[pc].Op.(*WordIO)
+		if !ok || op.Device != want.device || len(op.Items) != want.items || (op.Location != nil) != want.device.Drum() {
+			t.Errorf("instruction %d = %+v, want %+v", pc, program.Instructions[pc].Op, want)
+		}
+	}
+}
+
+func TestWordSourceFailures(t *testing.T) {
+	const end = "\n   10 STOP"
+	cases := []struct {
+		name, deck, message string
+		card, column        int
+	}{
+		{"WRITE TAPE without a list", "      WRITE TAPE 3" + end, "expected ',' and a list after tape unit", 1, 19},
+		{"tape unit above range", "      READ TAPE 11" + end, "tape unit must be 1 through 10", 1, 17},
+		{"floating tape unit", "      READ TAPE X,I" + end, "tape unit variable X must be fixed-point", 1, 17},
+		{"constant in a list", "      WRITE TAPE 3,5" + end, "expected a variable name", 1, 20},
+		{"drum zero", "      READ DRUM 0,1,I" + end, "drum number must be 1 through 8", 1, 17},
+		{"drum above range", "      READ DRUM 9,1,I" + end, "drum number must be 1 through 8", 1, 17},
+		{"floating drum number", "      READ DRUM X,1,I" + end, "drum number variable X must be fixed-point", 1, 17},
+		{"drum without a location", "      WRITE DRUM 1" + end, "expected ',' after drum number", 1, 19},
+		{"floating location", "      WRITE DRUM 1,X,I" + end, "drum location variable X must be fixed-point", 1, 20},
+		{"location above range", "      WRITE DRUM 1,32768,I" + end, "drum location exceeds 32767", 1, 20},
+		{"drum without a list", "      READ DRUM 1,0" + end, "expected ',' and a list after drum location", 1, 20},
+		{"subscript in a drum list", "      DIMENSION A(3)\n      WRITE DRUM 1,0,X,A(1)" + end, "WRITE DRUM takes only names without subscripts", 2, 25},
+		{"implied DO in a drum list", "      DIMENSION A(3)\n      READ DRUM 1,0,(A(I),I=1,3)" + end, "READ DRUM takes only names without subscripts", 2, 21},
+		{"tape read of a DO index", "      DO 10 I=1,2\n      READ TAPE 3,I" + end, "READ TAPE redefines active DO index I", 2, 19},
+		{"drum read of a DO bound", "      DO 10 I=1,N\n      READ DRUM 1,0,N" + end, "READ DRUM redefines active DO parameter N", 2, 21},
+		{"last statement", "      WRITE TAPE 3,I", "last executable statement must be", 1, 7},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			requireFailure(t, tt.deck, source.MalformedSource, tt.card, tt.column, tt.message)
+		})
 	}
 }

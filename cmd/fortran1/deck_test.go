@@ -33,6 +33,8 @@ func TestDeckAcceptance(t *testing.T) {
 		{"FUNC-01A", "adapted/gxxf", false, "    108.2714\n"},
 		{"MAX-01A", "adapted/largest", true, largestRecord},
 		{"SYM-01A", "adapted/symmetric", true, "   1  2   7.00\n   2  1   7.00\n   2  3  -4.00\n   3  2  -4.00\n"},
+		{"SYM-01B", "adapted/symmetric-tape", true, "   1  2   7.00\n   2  1   7.00\n   2  3  -4.00\n   3  2  -4.00\n"},
+		{"WORD-01", "original/words", false, "    1.0   2.0   3.0\n"},
 		{"ZET-01", "original/standards", false, "     1       1       1\n" +
 			"     2       4       8\n" +
 			"     3       9      27\n" +
@@ -169,6 +171,7 @@ func TestDeviceFileFailures(t *testing.T) {
 		{"source error keeps cards", punch + "      GO TO 99\n", "--punch=FILE", "old\n", "old\n", "undefined branch label 99"},
 		{"runtime error keeps punched cards", punch + "      J=K\n      STOP\n", "--punch=FILE", "old\n", "  1\n", "undefined variable K"},
 		{"runtime error keeps the tape file", write + "      J=K\n      STOP\n", "--save-tape=2=FILE", "old\n", "old\n", "undefined variable K"},
+		{"binary tape cannot be saved", "      I=1\n      WRITE TAPE 2,I\n      STOP\n", "--save-tape=2=FILE", "old\n", "old\n", "host I/O failure: save tape 2: record 1 is binary"},
 		{"long tape record", write + "      STOP\n", "--load-tape=2=FILE", "OK\n" + strings.Repeat("9", 121) + "\n", "", "FILE:2:121: host I/O failure: load tape record: exceeds 120 columns"},
 		{"unprintable tape record", write + "      STOP\n", "--load-tape=2=FILE", "A\tB\n", "", "FILE:1:2: host I/O failure: load tape record: expected printable ASCII"},
 	}
@@ -195,7 +198,7 @@ func TestDeviceFileFailures(t *testing.T) {
 	for option, message := range map[string]string{
 		"--punch=":       "open punch file",
 		"--load-tape=2=": "open tape file",
-		"--save-tape=2=": "open tape file",
+		"--save-tape=2=": "write tape file",
 	} {
 		missing := option + filepath.Join(t.TempDir(), "missing", "file")
 		var stdout, stderr bytes.Buffer

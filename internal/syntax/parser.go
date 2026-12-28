@@ -66,8 +66,14 @@ func (p *parser) parseStatement() (statement, error) {
 		stmt.Op, err = p.tapeControl(Rewind)
 	case p.take("BACKSPACE"):
 		stmt.Op, err = p.tapeControl(Backspace)
-	case strings.HasPrefix(p.Text, "READTAPE"), strings.HasPrefix(p.Text, "READDRUM"):
-		return stmt, p.unsupported(0, deferredStatement(p.Text)+" statement")
+	case p.take("READTAPE"):
+		stmt.Op, err = p.wordTape(InputWordTape)
+	case p.take("WRITETAPE"):
+		stmt.Op, err = p.wordTape(OutputWordTape)
+	case p.take("READDRUM"):
+		stmt.Op, err = p.drum(InputDrum)
+	case p.take("WRITEDRUM"):
+		stmt.Op, err = p.drum(OutputDrum)
 	case p.take("READ"):
 		stmt.Op, err = p.formattedIO(CardReader)
 	case p.take("GOTO"):
@@ -105,9 +111,6 @@ func (p *parser) parseStatement() (statement, error) {
 		stop.Number, err = p.octal("STOP number")
 		stmt.Op = stop
 	default:
-		if name := deferredStatement(p.Text); name != "" {
-			return stmt, p.unsupported(0, name+" statement")
-		}
 		return stmt, p.malformed(0, "unrecognized statement")
 	}
 	if err != nil {
@@ -186,17 +189,6 @@ func parenthesizedTarget(lhs string) bool {
 func numbered(text, keyword string) bool {
 	operand, ok := strings.CutPrefix(text, keyword)
 	return ok && operand != "" && strings.Trim(operand, "0123456789") == ""
-}
-
-func deferredStatement(text string) string {
-	for _, name := range []string{
-		"READTAPE", "READDRUM", "WRITETAPE", "WRITEDRUM",
-	} {
-		if strings.HasPrefix(text, name) {
-			return name
-		}
-	}
-	return ""
 }
 
 func (p *parser) assignment() (*Assignment, error) {

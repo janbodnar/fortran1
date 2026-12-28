@@ -2,6 +2,7 @@ package interpreter
 
 import (
 	"bufio"
+	"fmt"
 	"io"
 
 	"fortran1/internal/source"
@@ -20,7 +21,8 @@ type Tape struct {
 
 type block struct {
 	record string
-	mark   bool // an end-of-file mark, not a record
+	words  []cell // the contents of a binary record, nil for a decimal one
+	mark   bool   // an end-of-file mark, not a record
 }
 
 // Load replaces the contents of a tape with one decimal record per line. The
@@ -46,11 +48,15 @@ func (t *Tape) Load(name string, records io.Reader) error {
 	}
 }
 
-// Save writes the records before the first end-of-file mark, one per line.
+// Save writes the records before the first end-of-file mark, one per line. It
+// refuses a binary record, which has no characters.
 func (t *Tape) Save(file io.Writer) error {
-	for _, block := range t.blocks {
+	for i, block := range t.blocks {
 		if block.mark {
 			return nil
+		}
+		if block.words != nil {
+			return fmt.Errorf("record %d is binary", i+1)
 		}
 		if err := writeRecord(file, block.record); err != nil {
 			return err
@@ -64,6 +70,31 @@ func (t *Tape) Save(file io.Writer) error {
 func (t *Tape) write(b block) {
 	t.blocks = append(t.blocks[:t.position], b)
 	t.position++
+}
+
+// next moves the tape over one block and returns it.
+func (t *Tape) next(unit int) (block, error) {
+	if t.position == len(t.blocks) {
+		return block{}, fmt.Errorf("tape %d has no more records", unit)
+	}
+	t.position++
+	return t.blocks[t.position-1], nil
+}
+
+// nextRecord is next for a statement that needs data and not a file mark.
+func (t *Tape) nextRecord(unit int, binary bool) (block, error) {
+	next, err := t.next(unit)
+	switch {
+	case err != nil:
+		return next, err
+	case next.mark:
+		return next, fmt.Errorf("end of file on tape %d", unit)
+	case binary && next.words == nil:
+		return next, fmt.Errorf("tape %d, record %d is decimal, not binary", unit, t.recordNumber())
+	case !binary && next.words != nil:
+		return next, fmt.Errorf("tape %d, record %d is binary, not decimal", unit, t.recordNumber())
+	}
+	return next, nil
 }
 
 func (t *Tape) control(action syntax.TapeAction) {
@@ -88,19 +119,22 @@ func (t *Tape) recordNumber() int {
 	return number
 }
 
-// tapeUnit evaluates the unit number of a tape statement.
 func (s storage) tapeUnit(unit syntax.Expression) (int, error) {
-	if constant, ok := unit.(syntax.Literal); ok {
+	return s.selector(unit, "tape unit", 1, len(Tapes{}))
+}
+
+// selector evaluates a unit, a drum number or a drum location.
+func (s storage) selector(value syntax.Expression, use string, first, last int) (int, error) {
+	if constant, ok := value.(syntax.Literal); ok {
 		return constant.Value, nil
 	}
-	variable := unit.(*syntax.Variable)
-	value, err := s.load(variable)
+	variable := value.(*syntax.Variable)
+	number, err := s.load(variable)
 	if err != nil {
 		return 0, err
 	}
-	number := int(value)
-	if number < 1 || number > len(Tapes{}) {
-		return 0, variableFailure(variable, "tape unit %s is %d, outside 1 through %d", variable.Name, number, len(Tapes{}))
+	if int(number) < first || int(number) > last {
+		return 0, variableFailure(variable, "%s %s is %d, outside %d through %d", use, variable.Name, int(number), first, last)
 	}
-	return number, nil
+	return int(number), nil
 }

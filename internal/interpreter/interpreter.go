@@ -85,6 +85,7 @@ func execute(program *syntax.Program, config Config, punch io.Writer) error {
 		tapes:   config.Tapes,
 		text:    make(map[*syntax.Field]string),
 	}
+	words := wordIO{tapes: config.Tapes}
 	console := console{display: config.Console, switches: config.Switches}
 	for pc := 0; pc < len(program.Instructions); {
 		instruction := program.Instructions[pc]
@@ -155,6 +156,10 @@ func execute(program *syntax.Program, config Config, punch io.Writer) error {
 			variables.scalar(op.Target).assign(op.Label.Value)
 		case *syntax.FormattedIO:
 			if err := ioState.transfer(instruction, op, program.Formats[op.Format.Value], variables); err != nil {
+				return err
+			}
+		case *syntax.WordIO:
+			if err := words.transfer(instruction, op, variables); err != nil {
 				return err
 			}
 		case *syntax.TapeControl:

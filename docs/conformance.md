@@ -6,7 +6,7 @@ numbers below are one-based and include cover sheets.
 | ID | Source | Use |
 | --- | --- | --- |
 | M | [IBM programmer’s reference manual, October 15, 1956](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf) | Baseline language, machine conventions and worked examples |
-| H | [IBM 704 Manual of Operation](https://www.ibiblio.org/apollo/Documents/IBM704ElectronicDataProcessingMachineManualOfOperation.pdf#page=8) | PDF 8 describes the floating word. PDF 11 and 21–23 describe the indicators and floating instructions |
+| H | [IBM 704 Manual of Operation](https://www.ibiblio.org/apollo/Documents/IBM704ElectronicDataProcessingMachineManualOfOperation.pdf#page=8) | PDF 8 describes the floating word. PDF 11 and 21–23 describe the indicators and floating instructions. PDF 37 describes the drums |
 | A | [IBM addenda and appended correction, undated surviving copy](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf) | Amendments II–XIII and corrected FORMAT termination |
 | P1 | [Introductory Programmer’s Manual, Section I, March 20, 1957](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Intro-Section_I.pdf) | Introductory language and examples |
 | P2 | [Introductory Programmer’s Manual, Section II, April 10, 1957](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Intro-Section_II.pdf) | Statement-function example and placement rules, PDF 14–15 |
@@ -32,6 +32,7 @@ numbers below are one-based and include cover sheets.
 | Arithmetic IF and GO TO | M PDF 19–20 specifies direct transfers and selection by the arithmetic expression’s sign. M PDF 19–20 also defines ASSIGN and the assigned and computed GO TO. A VI restricts the targets of an assigned GO TO inside a DO nest. M PDF 50 shows return from an outside routine directly to a shared terminal. | T-CTRL |
 | READ, PRINT and FORMAT | M PDF 26–31 and 33. READ and PRINT transfer ordered lists using I, F, and E fields. Implied DOs can nest. Earlier input items can define subsequent subscripts or bounds. Hollerith fields preserve spaces and can be replaced by READ. Multi-record formats use slash and revert to the last group or the beginning. A PDF 7 corrects A X by allowing the format end to terminate I/O when the items are exhausted. The first printer record character supplies carriage control. | T-SUM, T-IO, D-PRINT |
 | PUNCH and decimal tapes | M PDF 28 gives the longest unit records, 72 characters for a card and 120 for a printed line or a BCD tape record. M PDF 32–34 defines PUNCH, READ INPUT TAPE and WRITE OUTPUT TAPE, with units 1 through 10 and the HALT at an end of file. M PDF 31 applies carriage control only to PRINT and to tapes written for printing. M PDF 36 defines END FILE, REWIND and BACKSPACE. | T-IO, T-DECK, D-PUNCH, D-TAPE |
+| Binary tapes and drums | M PDF 34–35 defines READ TAPE, WRITE TAPE, READ DRUM and WRITE DRUM. One tape statement transfers one record. A short list leaves the rest of the record, and READ TAPE without a list skips a record or a file mark. A drum has locations 0 through 2047, and its list holds only names without subscripts, with arrays in natural order. M PDF 44–45 limits tape lists for reasons of timing. H PDF 37 gives eight logical drums of 2,048 words and an 11-bit address counter that continues from 2047 at 0. | T-IO, T-DECK, D-WORD, D-DRUM |
 | STOP | M PDF 22 displays an octal number in the address field of the storage register and terminates. The number is zero if omitted. | T-SUM, T-CTRL, D-HALT |
 | Console | M PDF 20–21 defines SENSE LIGHT and the two sense tests. Testing a light turns it off. M PDF 21 defines PAUSE, which displays an octal number and resumes at the next statement when the operator presses START. A VIII excludes PAUSE as the last executable statement. | T-CTRL, D-PAUSE, D-SENSE |
 | Overflow and divide check | M PDF 21 defines the three IF statements. Each goes to its first label if the trigger is on and turns it off. H PDF 11 describes the indicators, and H PDF 23 tabulates the ones that floating instructions turn on. Neither M nor A states the value stored after such an event. | T-FLOAT, T-CTRL, D-TRIGGER |
@@ -80,7 +81,8 @@ scope.
 | READ | Implemented with a separate formatted data stream |
 | PUNCH | Implemented under D-PUNCH |
 | READ INPUT TAPE, WRITE OUTPUT TAPE, END FILE, REWIND, BACKSPACE | Implemented under D-TAPE |
-| READ TAPE, WRITE TAPE, READ DRUM, WRITE DRUM | Deferred binary operations |
+| READ TAPE, WRITE TAPE | Implemented under D-WORD and D-TAPE |
+| READ DRUM, WRITE DRUM | Implemented under D-WORD and D-DRUM |
 | DIMENSION | Implemented for fixed- and floating-point arrays |
 | EQUIVALENCE | Implemented under D-EQUIV |
 | FREQUENCY | Checked and otherwise ignored under D-FREQ |

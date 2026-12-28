@@ -91,7 +91,7 @@ func bindIO(s *symbolTable, program *Program, labels map[int]source.Position, op
 		}
 		return invalid(op.Format.Position, "undefined FORMAT label %d", op.Format.Value)
 	}
-	return s.bindIOItems(op, op.Items, active, formatModes(format.Fields))
+	return s.bindIOItems(op.Device, op.Items, active, formatModes(format.Fields))
 }
 
 func formatModes(fields []Field) uint8 {
@@ -105,7 +105,9 @@ func formatModes(fields []Field) uint8 {
 	return modes
 }
 
-func (s *symbolTable) bindIOItems(op *FormattedIO, items []IOItem, active *Loop, modes uint8) error {
+// bindIOItems also checks the modes against the FORMAT. Words need no check,
+// so their transfers pass no modes.
+func (s *symbolTable) bindIOItems(device Device, items []IOItem, active *Loop, modes uint8) error {
 	for _, item := range items {
 		switch v := item.(type) {
 		case *Variable:
@@ -115,10 +117,10 @@ func (s *symbolTable) bindIOItems(op *FormattedIO, items []IOItem, active *Loop,
 				return err
 			}
 			if modes == 1<<Fixed && v.Mode() != Fixed {
-				return invalid(v.Position, "I FORMAT requires a fixed-point %s item", op.Device.statement())
+				return invalid(v.Position, "I FORMAT requires a fixed-point %s item", device.statement())
 			}
 			if modes == 1<<Floating && v.Mode() != Floating {
-				return invalid(v.Position, "E or F FORMAT requires a floating-point %s item", op.Device.statement())
+				return invalid(v.Position, "E or F FORMAT requires a floating-point %s item", device.statement())
 			}
 		case *ImpliedDO:
 			loop := v.Bounds
@@ -126,7 +128,7 @@ func (s *symbolTable) bindIOItems(op *FormattedIO, items []IOItem, active *Loop,
 				return err
 			}
 			loop.Parent = active
-			if err := s.bindIOItems(op, v.Items, loop, modes); err != nil {
+			if err := s.bindIOItems(device, v.Items, loop, modes); err != nil {
 				return err
 			}
 		}

@@ -81,6 +81,18 @@ connect a unit with a text file, one record per line.
     1
 ```
 
+READ TAPE and WRITE TAPE transfer machine words without a FORMAT. READ DRUM and  
+WRITE DRUM do the same with eight magnetic drums, which also live in memory for  
+one run.  
+
+```sh
+./fortran1 run testdata/original/words.deck
+```
+
+```text
+    1.0   2.0   3.0
+```
+
 ## Documentation
 
 - [20 runnable FORTRAN I examples](docs/examples.md)  

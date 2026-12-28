@@ -46,15 +46,10 @@ func (t *transfer) dataCard() (string, error) {
 }
 
 func (t *transfer) tapeRecord() (string, error) {
-	tape := t.tape
-	if tape.position == len(tape.blocks) {
-		return "", t.failure("tape %d has no more records", t.unit)
+	next, err := t.tape.nextRecord(t.unit, false)
+	if err != nil {
+		return "", t.failure("%s", err)
 	}
-	next := tape.blocks[tape.position]
-	if next.mark {
-		return "", t.failure("end of file on tape %d", t.unit)
-	}
-	tape.position++
 	return next.record, nil
 }
 
