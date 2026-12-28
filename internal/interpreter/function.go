@@ -3,6 +3,7 @@ package interpreter
 import (
 	"fmt"
 	"math"
+	"slices"
 
 	"fortran1/internal/float704"
 	"fortran1/internal/syntax"
@@ -29,17 +30,24 @@ func (s storage) call(call *syntax.Call) (float64, error) {
 			return 0, err
 		}
 	} else {
+		if slices.ContainsFunc(args, math.IsNaN) {
+			return noResult, nil
+		}
 		value, err = runRoutine(call, args)
 		if err != nil {
-			return arithmeticResult(call.Position, 0, fmt.Errorf("%s: %w", call.Name, err))
+			// Only the remainders raise an event here. They end in a subtraction.
+			return s.arithmeticResult(call.Position, '-', 0, fmt.Errorf("%s: %w", call.Name, err))
 		}
+	}
+	if math.IsNaN(value) {
+		return noResult, nil
 	}
 
 	if call.Mode() == syntax.Fixed {
 		var ok bool
 		value, ok = truncateFixed(value)
 		if !ok {
-			return arithmeticResult(call.Position, 0, fmt.Errorf("%s: result is outside the fixed-point range", call.Name))
+			return 0, runtimeFailure(call.Position, fmt.Errorf("%s: result is outside the fixed-point range", call.Name))
 		}
 	}
 	if value == 0 {
@@ -63,7 +71,7 @@ func runRoutine(call *syntax.Call, args []float64) (float64, error) {
 		}
 		divisor := int64(args[1])
 		if divisor == 0 {
-			return 0, fmt.Errorf("fixed-point division by zero")
+			return 0, fmt.Errorf("fixed-point %w", errFixedDivide)
 		}
 		return float64(int64(first) % divisor), nil
 	case syntax.Largest:

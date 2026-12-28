@@ -11,6 +11,7 @@ type Program struct {
 	Symbols      []string
 	Arrays       []*Array
 	ArrayCells   int
+	Tested       Trigger // triggers that any IF of the deck tests
 	boundaries   []int
 }
 
@@ -114,6 +115,21 @@ type SenseSwitchIf struct {
 	Targets [2]Branch // down, up
 }
 
+// Trigger is a set of the 704's overflow and divide check indicators.
+type Trigger uint8
+
+const (
+	AccumulatorOverflow Trigger = 1 << iota
+	QuotientOverflow
+	DivideCheck
+)
+
+// TriggerIf also turns the tested trigger off.
+type TriggerIf struct {
+	Trigger Trigger
+	Targets [2]Branch // on, off
+}
+
 func (*Assignment) operation()    {}
 func (*Loop) operation()          {}
 func (*GoTo) operation()          {}
@@ -128,6 +144,7 @@ func (Pause) operation()          {}
 func (SenseLight) operation()     {}
 func (*SenseLightIf) operation()  {}
 func (*SenseSwitchIf) operation() {}
+func (*TriggerIf) operation()     {}
 
 func (op *GoTo) branches() []*Branch         { return []*Branch{&op.Target} }
 func (op *ArithmeticIf) branches() []*Branch { return branchPointers(op.Targets[:]) }
@@ -136,6 +153,7 @@ func (op *AssignedGoTo) branches() []*Branch { return branchPointers(op.Targets)
 
 func (op *SenseLightIf) branches() []*Branch  { return branchPointers(op.Targets[:]) }
 func (op *SenseSwitchIf) branches() []*Branch { return branchPointers(op.Targets[:]) }
+func (op *TriggerIf) branches() []*Branch     { return branchPointers(op.Targets[:]) }
 
 func branchPointers(targets []Branch) []*Branch {
 	pointers := make([]*Branch, len(targets))

@@ -113,6 +113,8 @@ func bind(statements []statement) (*Program, error) {
 			if err := symbols.switchVariable(op.Variable, "GO TO"); err != nil {
 				return nil, err
 			}
+		case *TriggerIf:
+			program.Tested |= op.Trigger
 		case *Assign:
 			if err := bindAssign(&symbols, op, active, destinations, labels); err != nil {
 				return nil, err

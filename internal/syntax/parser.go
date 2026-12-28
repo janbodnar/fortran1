@@ -66,6 +66,12 @@ func (p *parser) parseStatement() (statement, error) {
 		stmt.Op, err = p.senseLightIf()
 	case p.take("IF(SENSESWITCH"):
 		stmt.Op, err = p.senseSwitchIf()
+	case p.take("IFACCUMULATOROVERFLOW"):
+		stmt.Op, err = p.triggerIf(AccumulatorOverflow)
+	case p.take("IFQUOTIENTOVERFLOW"):
+		stmt.Op, err = p.triggerIf(QuotientOverflow)
+	case p.take("IFDIVIDECHECK"):
+		stmt.Op, err = p.triggerIf(DivideCheck)
 	case p.take("IF("):
 		stmt.Op, err = p.arithmeticIf()
 	case p.Text == "CONTINUE":
@@ -170,7 +176,7 @@ func numbered(text, keyword string) bool {
 
 func deferredStatement(text string) string {
 	for _, name := range []string{
-		"IF", "READINPUTTAPE", "READTAPE", "READDRUM", "READ",
+		"READINPUTTAPE", "READTAPE", "READDRUM", "READ",
 		"WRITEOUTPUTTAPE", "WRITETAPE", "WRITEDRUM", "PUNCH", "ENDFILE", "REWIND",
 		"BACKSPACE", "EQUIVALENCE",
 	} {
@@ -265,6 +271,11 @@ func (p *parser) arithmeticIf() (*ArithmeticIf, error) {
 	}
 	stmt := &ArithmeticIf{Value: value}
 	return stmt, p.ifLabels(stmt.Targets[:])
+}
+
+func (p *parser) triggerIf(trigger Trigger) (*TriggerIf, error) {
+	op := &TriggerIf{Trigger: trigger}
+	return op, p.ifLabels(op.Targets[:])
 }
 
 // ifLabels reads one label for each outcome of an IF-type statement.

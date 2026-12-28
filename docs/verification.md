@@ -7,7 +7,7 @@ and [Linux compatibility decisions](compatibility.md).
 ## Run the checks
 
 Run these commands from the repository root in a fresh checkout. The Go tests  
-check the exact printer records, stderr and exit status for all twelve original  
+check the exact printer records, stderr and exit status for all thirteen original  
 and adapted decks and for IBM’s unchanged MAX-01. The loop checks that each deck also runs successfully with the built  
 executable and produces no diagnostics. It drops the PAUSE messages that  
 `console.deck` writes to stderr.  
@@ -135,6 +135,13 @@ LIGHT 0, the reset by a light test, and numbers outside their ranges. They also
 check the order of PAUSE messages and printer records, PAUSE as a DO terminal,  
 and a failed console. CLI tests cover `--switch` lists and usage errors.  
 
+The [trigger tests](../internal/interpreter/trigger_test.go) print all three  
+triggers after each kind of event, then test them again to show the reset. They  
+include the largest and smallest words, both zero divisors, powers, remainder  
+functions, statement functions, and two events in one expression. Failure tests  
+cover events whose trigger the deck does not test, an event in an arithmetic  
+IF, and a read of the variable that an event left undefined.  
+
 CTRL-01 uses a triangular nest and returns directly to a shared terminal. The  
 CLI prints `20 20 32 35 0a` with empty stderr and status 0.  
 
@@ -222,7 +229,7 @@ numerical result after substitution. The available IBM sources describe the
 listings and output layout. The expected records in this repository are  
 derived from those sources and the supplied test inputs.  
 
-[CLI deck tests](../cmd/fortran1/deck_test.go) cover all twelve original and  
+[CLI deck tests](../cmd/fortran1/deck_test.go) cover all thirteen original and  
 adapted fixtures with exact stdout, exact stderr and exit 0. IBM’s unchanged  
 MAX-01 also runs, with `STOP 77777` on stderr. The suite checks positioned  
 diagnostics from the unadapted symmetry fragment and the two  
@@ -281,6 +288,7 @@ Run the FORTRAN I companion to ZetCode’s standards comparison.
 | Arithmetic, powers, and both assignment conversions | M PDF 11–12 and 16–18, A IV and XII, H PDF 8, D-FIX and D-FLOAT | T-FIX `TestFixedArithmetic`. T-FLOAT `TestPowerClassesInSource`, `TestDecimalRoundsDirectly`, `TestRangeAndPrimitiveRounding`, and `TestFloatingAssignmentLimits` |
 | Arithmetic IF, all forms of GO TO, ASSIGN, FREQUENCY, CONTINUE, STOP, and DO with variable parameters and shared terminals | M PDF 19–25, A V and VII–VIII, VI and XI, D-DO, D-HALT, D-TRANSFER, D-SWITCH and D-FREQ | T-CTRL `TestArithmeticIfAndDirectGoTo`, `TestSwitches`, `TestSwitchSourceFailures`, `TestFrequency`, `TestNumberedStop`, `TestDOParametersAndTerminals`, and `TestControlRuntimeFailures`. T-FIX `TestLoopBoundariesAndStop` |
 | PAUSE, SENSE LIGHT, IF (SENSE LIGHT) and IF (SENSE SWITCH) | M PDF 20–21, A VIII, D-PAUSE and D-SENSE | T-CTRL `TestSenseLights`, `TestSenseSwitches`, `TestPause`, and `TestConsoleSourceFailures`. T-DECK `TestConsoleDeck` |
+| IF ACCUMULATOR OVERFLOW, IF QUOTIENT OVERFLOW and IF DIVIDE CHECK | M PDF 21, H PDF 11 and 23, D-TRIGGER | T-CTRL `TestTriggerStatements` and `TestTriggerTestIsSelective`. T-FLOAT `TestTriggers` and `TestTriggerRuntimeFailures`. T-DECK `TestDivisionDeck` |
 | DIMENSION, indexed storage, both numeric modes, and bounds | M PDF 12–13 and 37, D-ARRAY | T-ARRAY `TestDimensionLayout`, `TestDimensionAndSubscriptFailures`, `TestArrayStorageOrder`, and `TestArrayRuntimeFailures`. T-FLOAT `TestFloatingDeck` |
 | READ and PRINT lists, FORMAT fields and groups, scaling, reversion, and carriage control | M PDF 26–31, A IX and corrected X, D-PRINT, D-FORMAT, D-DATA and D-DECIMAL | T-IO `TestFormatFields`, `TestIOBindingFailures`, `TestFormattedTransfers`, `TestFormattedTransferFailures`, and `TestFormattedRecordBoundaries` |
 | Eighteen built-ins, statement functions, and SQRTF | M PDF 14–15, A II–III, P2 PDF 14–15, L PDF 2, D-FUNC and D-LIB | T-FUNC `TestFunctionBindingFailures`, `TestInstalledFunctionResults`, `TestStatementFunctionScope`, and `TestFunctionRuntimeFailures` |

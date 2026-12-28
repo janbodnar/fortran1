@@ -49,10 +49,10 @@ func TestRangeAndPrimitiveRounding(t *testing.T) {
 		{"rounded multiply", '*', 1 + 2*halfULP, 1 + 2*halfULP, 1 + 4*halfULP, nil},
 		{"rounded divide", '/', 1, 3, math.Ldexp(89478485, -28), nil},
 		{"largest word", '*', max, 1, max, nil},
-		{"overflow by rounding carry", '+', max, math.Ldexp(1, 99), 0, errOverflow},
+		{"overflow by rounding carry", '+', max, math.Ldexp(1, 99), 0, ErrOverflow},
 		{"smallest negative word", '*', -min, 1, -min, nil},
-		{"underflow", '/', min, 2, 0, errUnderflow},
-		{"zero divisor", '/', 0, 0, 0, errDivide},
+		{"underflow", '/', min, 2, 0, ErrUnderflow},
+		{"zero divisor", '/', 0, 0, 0, ErrDivide},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
@@ -79,16 +79,16 @@ func TestPowerRoundingAndRange(t *testing.T) {
 	if got, err := IntegerPower(2, -129, false); err != nil || got != math.Ldexp(1, -129) {
 		t.Fatalf("reciprocal at minimum = %.17g, %v", got, err)
 	}
-	if _, err := IntegerPower(2, -130, false); err != errUnderflow {
+	if _, err := IntegerPower(2, -130, false); err != ErrUnderflow {
 		t.Fatalf("reciprocal underflow = %v", err)
 	}
 	if got, err := RealPower(-2, .5); err != nil || math.Abs(got-math.Sqrt2) > math.Ldexp(1, -26) {
 		t.Fatalf("sqrt of magnitude = %.17g, %v", got, err)
 	}
-	if _, err := RealPower(.5, 10000); err != errUnderflow {
+	if _, err := RealPower(.5, 10000); err != ErrUnderflow {
 		t.Fatalf("real power underflow = %v", err)
 	}
-	if _, err := RealPower(2, 10000); err != errOverflow {
+	if _, err := RealPower(2, 10000); err != ErrOverflow {
 		t.Fatalf("real power overflow = %v", err)
 	}
 }

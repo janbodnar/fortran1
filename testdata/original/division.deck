@@ -1,0 +1,9 @@
+      A = 1.
+      B = 0.
+      C = A/B
+      IF DIVIDE CHECK 20,40
+   20 PRINT 91
+      IF DIVIDE CHECK 30,40
+   30 STOP 1
+   40 STOP
+   91 FORMAT(9H CHECK ON)

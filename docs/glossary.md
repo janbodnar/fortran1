@@ -73,6 +73,12 @@ switches that the operator set by hand. `PAUSE` and `STOP` showed a number
 there. The interpreter writes that number to stderr, and `--switch` sets the  
 switches. [IBM reference manual, console statements][ibm-control]  
 
+**Trigger.** One of three machine indicators that arithmetic turned on when a  
+result was too large or too small or a divisor was zero. `IF ACCUMULATOR  
+OVERFLOW`, `IF QUOTIENT OVERFLOW` and `IF DIVIDE CHECK` test a trigger and turn  
+it off. The interpreter stops at such an event unless the deck tests for it.  
+[IBM reference manual, control statements][ibm-control]  
+
 **Labeled DO and CONTINUE.** In `DO 10 I=1,5`, the loop includes the statement  
 labeled 10. A labeled `CONTINUE` supplies an endpoint that does no arithmetic  
 or data transfer. [IBM reference manual, DO and CONTINUE][ibm-do]  

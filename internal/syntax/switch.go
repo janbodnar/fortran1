@@ -162,6 +162,8 @@ func bindFrequencies(entries []frequency, program *Program, destinations map[int
 			want = len(op.Targets)
 		case *SenseSwitchIf:
 			want = len(op.Targets)
+		case *TriggerIf:
+			want = len(op.Targets)
 		case *Loop:
 			want = 1
 		}

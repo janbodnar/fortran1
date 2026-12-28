@@ -6,7 +6,7 @@ numbers below are one-based and include cover sheets.
 | ID | Source | Use |
 | --- | --- | --- |
 | M | [IBM programmer’s reference manual, October 15, 1956](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf) | Baseline language, machine conventions and worked examples |
-| H | [IBM 704 Manual of Operation](https://www.ibiblio.org/apollo/Documents/IBM704ElectronicDataProcessingMachineManualOfOperation.pdf#page=8) | PDF 8 describes the floating word. PDF 21–23 describes floating instructions and indicators |
+| H | [IBM 704 Manual of Operation](https://www.ibiblio.org/apollo/Documents/IBM704ElectronicDataProcessingMachineManualOfOperation.pdf#page=8) | PDF 8 describes the floating word. PDF 11 and 21–23 describe the indicators and floating instructions |
 | A | [IBM addenda and appended correction, undated surviving copy](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf) | Amendments II–XIII and corrected FORMAT termination |
 | P1 | [Introductory Programmer’s Manual, Section I, March 20, 1957](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Intro-Section_I.pdf) | Introductory language and examples |
 | P2 | [Introductory Programmer’s Manual, Section II, April 10, 1957](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Intro-Section_II.pdf) | Statement-function example and placement rules, PDF 14–15 |
@@ -33,6 +33,7 @@ numbers below are one-based and include cover sheets.
 | READ, PRINT and FORMAT | M PDF 26–31 and 33. READ and PRINT transfer ordered lists using I, F, and E fields. Implied DOs can nest. Earlier input items can define subsequent subscripts or bounds. Hollerith fields preserve spaces and can be replaced by READ. Multi-record formats use slash and revert to the last group or the beginning. A PDF 7 corrects A X by allowing the format end to terminate I/O when the items are exhausted. The first printer record character supplies carriage control. | T-SUM, T-IO, D-PRINT |
 | STOP | M PDF 22 displays an octal number in the address field of the storage register and terminates. The number is zero if omitted. | T-SUM, T-CTRL, D-HALT |
 | Console | M PDF 20–21 defines SENSE LIGHT and the two sense tests. Testing a light turns it off. M PDF 21 defines PAUSE, which displays an octal number and resumes at the next statement when the operator presses START. A VIII excludes PAUSE as the last executable statement. | T-CTRL, D-PAUSE, D-SENSE |
+| Overflow and divide check | M PDF 21 defines the three IF statements. Each goes to its first label if the trigger is on and turns it off. H PDF 11 describes the indicators, and H PDF 23 tabulates the ones that floating instructions turn on. Neither M nor A states the value stored after such an event. | T-FLOAT, T-CTRL, D-TRIGGER |
 | FREQUENCY | M PDF 39–40 describes estimates that guided the assignment of index registers and lists the statements that take them. A XI removes PAUSE from that table. | T-CTRL, D-FREQ |
 | Arrays | M PDF 12–13 and 37. DIMENSION must precede the first use of each array. Each array has one to three axes with unsigned fixed-point extents. A subscript is a constant or one fixed scalar with an optional constant multiplier and displacement. The first index varies fastest as 704 addresses decrease. A IX amends the whole-array formatted I/O shorthand in M PDF 27 to traverse that sequence in reverse. | T-ARRAY, T-IO, D-ARRAY |
 | Built-ins | M PDF 15 documents the baseline 14. A III adds FLOATF, XFIXF, SIGNF and XSIGNF. L PDF 1 lists the addenda among the initial shipment materials. All 18 signatures are implemented. The table scan confirms the numeric suffixes 0 and 1 and the ≥2 extrema arity. The letter does not identify a revision of the surviving addenda or demonstrate the executable behavior of each entry. | T-FUNC |
@@ -52,9 +53,9 @@ and format descriptions.
   surviving copy including the appended FORMAT correction. The specific  
   revision shipped and the correction’s distribution date are unverified.  
 - The arithmetic model specifies evaluation order, rounding and failures at  
-  source level. Instruction execution, compiler optimization, overflow and  
-  divide-check indicators and peripheral effects are outside the  
-  interpreter’s scope. Bit-level behavior against an April compiler and the CL  
+  source level. The overflow and divide check triggers follow source-level  
+  results under D-TRIGGER. Instruction execution, compiler optimization and  
+  peripheral effects are outside the interpreter’s scope. Bit-level behavior against an April compiler and the CL  
   SQR3 tape routine remains unverified.  
 - The available listings document the example algorithms and print layout.  
   Exact April compiler printer equivalence remains unverified. The  
@@ -73,7 +74,7 @@ scope.
 | Direct GO TO, arithmetic IF | Implemented, with fixed- and floating-point expressions in arithmetic IF |
 | Assigned GO TO, ASSIGN, computed GO TO | Implemented under D-SWITCH |
 | SENSE LIGHT, IF (SENSE LIGHT), IF (SENSE SWITCH), PAUSE | Implemented under D-SENSE and D-PAUSE |
-| IF ACCUMULATOR OVERFLOW, IF QUOTIENT OVERFLOW, IF DIVIDE CHECK | Deferred machine-state operations |
+| IF ACCUMULATOR OVERFLOW, IF QUOTIENT OVERFLOW, IF DIVIDE CHECK | Implemented under D-TRIGGER |
 | READ | Implemented with a separate formatted data stream |
 | PUNCH, READ INPUT TAPE, WRITE OUTPUT TAPE, READ TAPE, READ DRUM, WRITE TAPE, WRITE DRUM, END FILE, REWIND, BACKSPACE | Deferred peripheral operations |
 | DIMENSION | Implemented for fixed- and floating-point arrays |

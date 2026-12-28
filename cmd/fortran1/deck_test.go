@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/iotest"
@@ -83,6 +84,30 @@ func TestConsoleDeck(t *testing.T) {
 				t.Fatalf("exit = %d, stdout = %q, stderr = %q", code, stdout.String(), stderr.String())
 			}
 		})
+	}
+}
+
+func TestDivisionDeck(t *testing.T) {
+	deck, err := os.ReadFile(testdata + "original/division.deck")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"run", testdata + "original/division.deck"}, strings.NewReader(""), &stdout, &stderr)
+	if code != 0 || stdout.String() != " CHECK ON\n" || stderr.Len() != 0 {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q", code, stdout.String(), stderr.String())
+	}
+
+	// Without a divide check test the same division stops the run.
+	path := filepath.Join(t.TempDir(), "untested.deck")
+	untested := strings.NewReplacer("IF DIVIDE CHECK 20,40", "GO TO 20", "IF DIVIDE CHECK 30,40", "GO TO 40").Replace(string(deck))
+	if err := os.WriteFile(path, []byte(untested), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stdout.Reset()
+	code = run([]string{"run", path}, strings.NewReader(""), &stdout, &stderr)
+	if want := path + ":3:12: runtime failure: floating-point division by zero\n"; code != 1 || stdout.Len() != 0 || stderr.String() != want {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want %q", code, stdout.String(), stderr.String(), want)
 	}
 }
 

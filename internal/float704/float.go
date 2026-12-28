@@ -15,10 +15,11 @@ const (
 	maxExponent = 127
 )
 
+// The failures that set a trigger of the 704.
 var (
-	errOverflow  = errors.New("floating-point overflow")
-	errUnderflow = errors.New("floating-point underflow")
-	errDivide    = errors.New("floating-point division by zero")
+	ErrOverflow  = errors.New("floating-point overflow")
+	ErrUnderflow = errors.New("floating-point underflow")
+	ErrDivide    = errors.New("floating-point division by zero")
 )
 
 // ParseDecimal rounds the exact decimal value directly to the target precision.
@@ -35,9 +36,9 @@ func ParseDecimal(text string) (float64, error) {
 		limit := len(mantissa) + 50
 		switch {
 		case err != nil && strings.HasPrefix(exponent, "-"), power < -limit:
-			return 0, errUnderflow
+			return 0, ErrUnderflow
 		case err != nil, power > limit:
-			return 0, errOverflow
+			return 0, ErrOverflow
 		}
 	}
 	var exact big.Rat
@@ -60,9 +61,9 @@ func checked(value *big.Float) (float64, error) {
 	exp := value.MantExp(nil)
 	switch {
 	case value.IsInf(), exp > maxExponent:
-		return 0, errOverflow
+		return 0, ErrOverflow
 	case exp < minExponent:
-		return 0, errUnderflow
+		return 0, ErrUnderflow
 	}
 	result, _ := value.Float64()
 	return result, nil
@@ -80,7 +81,7 @@ func Binary(operator byte, left, right float64) (float64, error) {
 		result.Mul(a, b)
 	case '/':
 		if right == 0 {
-			return 0, errDivide
+			return 0, ErrDivide
 		}
 		result.Quo(a, b)
 	default:
@@ -127,7 +128,7 @@ func RealPower(base, exponent float64) (float64, error) {
 	result := math.Pow(math.Abs(base), exponent)
 	if result == 0 {
 		// The host can underflow before we apply the narrower 704 range.
-		return 0, errUnderflow
+		return 0, ErrUnderflow
 	}
 	return checked(word().SetFloat64(result))
 }
@@ -135,7 +136,7 @@ func RealPower(base, exponent float64) (float64, error) {
 // Remainder evaluates a remainder with a quotient truncated toward zero.
 func Remainder(dividend, divisor float64) (float64, error) {
 	if divisor == 0 {
-		return 0, errDivide
+		return 0, ErrDivide
 	}
 	return checked(word().SetFloat64(math.Mod(dividend, divisor)))
 }

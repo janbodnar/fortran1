@@ -38,12 +38,15 @@ func (s storage) evaluateMode(expr syntax.Expression, mode syntax.Mode) (float64
 		if err != nil {
 			return 0, err
 		}
+		if math.IsNaN(left) || math.IsNaN(right) {
+			return noResult, nil
+		}
 		if mode == syntax.Fixed {
-			result, err := fixedBinary(expr, int64(left), int64(right))
-			return float64(result), err
+			result, err := fixedBinary(expr.Operator, int64(left), int64(right))
+			return s.arithmeticResult(expr.Position, expr.Operator, float64(result), err)
 		}
 		result, err := float704.Binary(expr.Operator, left, right)
-		return arithmeticResult(expr.Position, result, err)
+		return s.arithmeticResult(expr.Position, expr.Operator, result, err)
 	case syntax.Power:
 		base, err := s.evaluateMode(expr.Base, mode)
 		if err != nil {
@@ -54,15 +57,18 @@ func (s storage) evaluateMode(expr syntax.Expression, mode syntax.Mode) (float64
 		if err != nil {
 			return 0, err
 		}
+		if math.IsNaN(base) || math.IsNaN(exponent) {
+			return noResult, nil
+		}
 		if mode == syntax.Fixed {
 			return float64(fixedPower(int64(base), int64(exponent))), nil
 		}
 		if exponentMode == syntax.Floating {
 			result, err := float704.RealPower(base, exponent)
-			return arithmeticResult(expr.Position, result, err)
+			return s.arithmeticResult(expr.Position, '*', result, err)
 		}
 		result, err := float704.IntegerPower(base, int64(exponent), smallPowerLiteral(expr.Exponent))
-		return arithmeticResult(expr.Position, result, err)
+		return s.arithmeticResult(expr.Position, '*', result, err)
 	default:
 		return 0, fmt.Errorf("unrecognized expression %T", expr)
 	}
@@ -76,14 +82,14 @@ func smallPowerLiteral(exponent syntax.Expression) bool {
 	return ok && literal.Value >= 1 && literal.Value <= 7
 }
 
-func arithmeticResult(at source.Position, value float64, err error) (float64, error) {
-	if err != nil {
-		return 0, &source.Diagnostic{Position: at, Kind: source.RuntimeFailure, Message: err.Error()}
-	}
-	return value, nil
+func runtimeFailure(at source.Position, err error) error {
+	return &source.Diagnostic{Position: at, Kind: source.RuntimeFailure, Message: err.Error()}
 }
 
 func assignmentValue(op *syntax.Assignment, value float64) (float64, error) {
+	if math.IsNaN(value) {
+		return value, nil
+	}
 	if op.Target.Mode() == syntax.Fixed && op.Value.Mode() == syntax.Floating {
 		var ok bool
 		value, ok = truncateFixed(value)

@@ -18,6 +18,7 @@ type storage struct {
 	scalars   []cell
 	arrays    []cell
 	arguments []float64
+	triggers  *triggers // nil where an event must stop the program
 }
 
 func (c *cell) store(value float64, defined bool) {

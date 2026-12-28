@@ -144,11 +144,12 @@ has magnitude `f × 2^e`, where `1/2 ≤ f < 1`, the fraction has 27 bits and
 `−128 ≤ e ≤ 127`. The smallest magnitude is `2^-129` and the largest is  
 `(1 − 2^-27) × 2^127`. Decimal parsing and basic operations round directly to  
 those 27 bits before the exponent check. Underflow of a nonzero rounded result  
-and overflow are diagnosed. Exact zero, including cancellation or a negative  
+and overflow are diagnosed or, under D-TRIGGER, turn on a trigger. Exact zero, including cancellation or a negative  
 zero in source, becomes canonical zero. This is a source-level model. The 704  
 machine instructions use register-specific alignment and discarded or retained  
 low bits and set machine flags on exceptions. The Linux interpreter uses  
-nearest-even rounding and reports those exceptions directly.  
+nearest-even rounding and reports those exceptions directly unless the deck  
+tests for them.  
 [IBM 704 floating-word format](https://www.ibiblio.org/apollo/Documents/IBM704ElectronicDataProcessingMachineManualOfOperation.pdf#page=8)  
 ·  
 [IBM 704 machine arithmetic](https://www.ibiblio.org/apollo/Documents/IBM704ElectronicDataProcessingMachineManualOfOperation.pdf#page=22)  
@@ -191,6 +192,8 @@ pause        = "PAUSE" [ octal ]
 senseLight   = "SENSELIGHT" unsigned
 lightIf      = "IF" "(" "SENSELIGHT" unsigned ")" label "," label
 switchIf     = "IF" "(" "SENSESWITCH" unsigned ")" label "," label
+triggerIf    = "IF" trigger label "," label
+trigger      = "ACCUMULATOROVERFLOW" | "QUOTIENTOVERFLOW" | "DIVIDECHECK"
 loop         = "DO" label fixedName "=" parameter "," parameter ["," parameter]
 parameter    = unsigned | fixedName
 ```
@@ -210,7 +213,7 @@ range of a single DO. Apply D-SWITCH to values and labels outside the lists.
 
 FREQUENCY is non-executable. Check each label and the number of estimates,  
 which is one per label for a computed GO TO, three for an arithmetic IF, two  
-for IF (SENSE SWITCH) and one for a DO. Then ignore the estimates. STOP n takes up to five octal digits and  
+for IF (SENSE SWITCH) and the three trigger tests, and one for a DO. Then ignore the estimates. STOP n takes up to five octal digits and  
 displays them under D-HALT.  
 [Manual, FREQUENCY](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=39)  
 ·  
@@ -229,6 +232,17 @@ it is up. It leaves the switch unchanged. Light and switch numbers are
 constants, and a number outside its range is a source error. Both tests are  
 transfers in a DO range. Apply D-SENSE to the initial state.  
 [Manual, console statements](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=20)  
+
+IF ACCUMULATOR OVERFLOW, IF QUOTIENT OVERFLOW and IF DIVIDE CHECK take no  
+parentheses. Each goes to its first label if its trigger is on and to its  
+second label if it is off, then leaves the trigger off. They are transfers in a  
+DO range. Collect the tested triggers before execution. An arithmetic event  
+with a tested trigger turns on its triggers, and the assignment leaves its  
+variable undefined. Any other event stops the run. Apply D-TRIGGER to the  
+choice of trigger.  
+[Manual, trigger tests](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=21)  
+·  
+[IBM 704 overflow tables](https://www.ibiblio.org/apollo/Documents/IBM704ElectronicDataProcessingMachineManualOfOperation.pdf#page=23)  
 
 A DO range starts immediately after its header and ends at its labeled  
 terminal, inclusive. The first statement must be executable, and the terminal  

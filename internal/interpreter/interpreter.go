@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"math"
 	"strings"
 
 	"fortran1/internal/source"
@@ -53,8 +54,9 @@ func RunConfig(name string, deck io.Reader, config Config) error {
 
 func execute(program *syntax.Program, config Config) error {
 	variables := storage{
-		scalars: make([]cell, len(program.Symbols)),
-		arrays:  make([]cell, program.ArrayCells),
+		scalars:  make([]cell, len(program.Symbols)),
+		arrays:   make([]cell, program.ArrayCells),
+		triggers: &triggers{tested: program.Tested},
 	}
 	control := loopControl{variables: variables}
 	ioState := formattedIO{
@@ -79,7 +81,7 @@ func execute(program *syntax.Program, config Config) error {
 			if err != nil {
 				return err
 			}
-			target.store(value, true)
+			target.store(value, !math.IsNaN(value))
 		case *syntax.Loop:
 			if err := control.start(op); err != nil {
 				return err
@@ -91,7 +93,7 @@ func execute(program *syntax.Program, config Config) error {
 			pc = op.Target.PC
 			continue
 		case *syntax.ArithmeticIf:
-			value, err := variables.evaluate(op.Value)
+			value, err := variables.withoutTriggers().evaluate(op.Value)
 			if err != nil {
 				return err
 			}
@@ -136,6 +138,13 @@ func execute(program *syntax.Program, config Config) error {
 			continue
 		case *syntax.SenseSwitchIf:
 			target := console.switchTarget(op)
+			if err := control.transfer(program, pc, target); err != nil {
+				return err
+			}
+			pc = target.PC
+			continue
+		case *syntax.TriggerIf:
+			target := variables.triggers.target(op)
 			if err := control.transfer(program, pc, target); err != nil {
 				return err
 			}

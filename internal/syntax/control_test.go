@@ -86,16 +86,20 @@ func TestSwitchSourceFailures(t *testing.T) {
 
 func TestFrequency(t *testing.T) {
 	const deck = `      FREQUENCY 10(0,1,32767),20(11),30(1,7),40(2),60(1,9)
+      FREQUENCY 70(1,9),80(1,9),85(1,9)
    10 IF(I) 20,20,20
    20 DO 30 J=1,I
    30 GO TO (40,60),I
    40 DO 50 K=1,3
    50 CONTINUE
    60 IF(SENSE SWITCH 1) 70,70
-   70 STOP
+   70 IF ACCUMULATOR OVERFLOW 80,80
+   80 IF QUOTIENT OVERFLOW 85,85
+   85 IF DIVIDE CHECK 88,88
+   88 STOP
 `
-	if got := len(parse(t, deck).Instructions); got != 7 {
-		t.Fatalf("instructions = %d, want 7 without FREQUENCY", got)
+	if got := len(parse(t, deck).Instructions); got != 10 {
+		t.Fatalf("instructions = %d, want 10 without FREQUENCY", got)
 	}
 	cases := []struct {
 		name, deck, message string
@@ -111,6 +115,7 @@ func TestFrequency(t *testing.T) {
 		{"IF count", "      FREQUENCY 10(1,2)\n   10 IF(0) 10,10,10", "needs 3 estimates, got 2", 1, 17},
 		{"DO count", "      FREQUENCY 10(1,2)\n   10 DO 20 I=1,2\n   20 CONTINUE\n      STOP", "needs 1 estimate, got 2", 1, 17},
 		{"SENSE SWITCH count", "      FREQUENCY 10(1)\n   10 IF(SENSE SWITCH 1) 10,10", "needs 2 estimates, got 1", 1, 17},
+		{"DIVIDE CHECK count", "      FREQUENCY 10(1,2,3)\n   10 IF DIVIDE CHECK 10,10", "needs 2 estimates, got 3", 1, 17},
 		{"SENSE LIGHT", "      FREQUENCY 10(1,1)\n   10 IF(SENSE LIGHT 1) 10,10", "takes no estimates", 1, 17},
 		{"PAUSE", "      FREQUENCY 10(1,1)\n   10 PAUSE\n      STOP", "takes no estimates", 1, 17},
 		{"computed count", "      FREQUENCY 10(1)\n   10 GO TO (10,10),I", "needs 2 estimates, got 1", 1, 17},
@@ -158,4 +163,42 @@ func TestConsoleSourceFailures(t *testing.T) {
 	// Both tests are IF-type transfers and may end the program.
 	parse(t, "   10 IF (SENSE LIGHT 4) 10,10")
 	parse(t, "   10 IF (SENSE SWITCH 6) 10,10")
+}
+
+func TestTriggerStatements(t *testing.T) {
+	const end = "\n   10 STOP\n   90 FORMAT(I2)"
+	cases := []struct {
+		name, deck, message string
+		card, column        int
+	}{
+		{"one label", "      IF DIVIDE CHECK 10" + end, "expected ',' between IF labels", 1, 25},
+		{"three labels", "      IF DIVIDE CHECK 10,10,10" + end, "unexpected text after statement", 1, 28},
+		{"no labels", "      IF QUOTIENT OVERFLOW" + end, "expected label reference", 1, 27},
+		{"parentheses", "      IF (DIVIDE CHECK) 10,10" + end, "variable name exceeds six characters", 1, 18},
+		{"misspelled", "      IF OVERFLOW 10,10" + end, "unrecognized statement", 1, 7},
+		{"unknown label", "      IF ACCUMULATOR OVERFLOW 10,20" + end, "undefined branch label 20", 1, 34},
+		{"FORMAT label", "      IF ACCUMULATOR OVERFLOW 90,10" + end, "must identify an executable statement", 1, 31},
+		{"entry into DO", "      IF DIVIDE CHECK 20,10\n      DO 20 J=1,2\n   20 CONTINUE" + end, "illegal transfer into DO range", 1, 23},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			requireFailure(t, tt.deck, source.MalformedSource, tt.card, tt.column, tt.message)
+		})
+	}
+	for _, tt := range []struct {
+		deck string
+		want Trigger
+	}{
+		{"   10 GO TO 10", 0},
+		{"   10 IF ACCUMULATOR OVERFLOW 10,10", AccumulatorOverflow},
+		{"   10 IF QUOTIENT OVERFLOW 10,10", QuotientOverflow},
+		{"   10 IF DIVIDE CHECK 10,10", DivideCheck},
+		{"   10 IF DIVIDE CHECK 20,20\n   20 IF QUOTIENT OVERFLOW 10,10", DivideCheck | QuotientOverflow},
+		// An assignment may begin with the same letters.
+		{"      IF1=1\n   10 GO TO 10", 0},
+	} {
+		if got := parse(t, tt.deck).Tested; got != tt.want {
+			t.Errorf("%q tests triggers %b, want %b", tt.deck, got, tt.want)
+		}
+	}
 }

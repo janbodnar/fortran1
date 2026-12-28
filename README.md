@@ -57,6 +57,17 @@ octal number to stderr and the program continues.
 PAUSE 00123
 ```
 
+Overflow, underflow and division by zero stop a run with an error, unless the  
+deck tests for them, for example with IF DIVIDE CHECK.  
+
+```sh
+./fortran1 run testdata/original/division.deck
+```
+
+```text
+ CHECK ON
+```
+
 ## Documentation
 
 - [20 runnable FORTRAN I examples](docs/examples.md)  

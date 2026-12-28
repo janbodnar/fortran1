@@ -1,17 +1,17 @@
 package interpreter
 
 import (
+	"errors"
 	"fmt"
-
-	"fortran1/internal/source"
-	"fortran1/internal/syntax"
 )
 
 const fixedModulus = 32768
 
-func fixedBinary(expr syntax.Binary, left, right int64) (int64, error) {
+var errFixedDivide = errors.New("division by zero")
+
+func fixedBinary(operator byte, left, right int64) (int64, error) {
 	var result int64
-	switch expr.Operator {
+	switch operator {
 	case '+':
 		result = left + right
 	case '-':
@@ -20,13 +20,11 @@ func fixedBinary(expr syntax.Binary, left, right int64) (int64, error) {
 		result = left * right
 	case '/':
 		if right == 0 {
-			return 0, &source.Diagnostic{
-				Position: expr.Position, Kind: source.RuntimeFailure, Message: "division by zero",
-			}
+			return 0, errFixedDivide
 		}
 		result = left / right
 	default:
-		return 0, fmt.Errorf("unrecognized operator %q", expr.Operator)
+		return 0, fmt.Errorf("unrecognized operator %q", operator)
 	}
 	// Go's remainder retains the dividend's sign and uses a single zero.
 	return result % fixedModulus, nil
