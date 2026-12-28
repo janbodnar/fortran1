@@ -18,8 +18,8 @@ func TestDimensionLayout(t *testing.T) {
 		{Name: "IMAT", Base: 4, Size: 6, Axes: []Axis{{2, 1}, {3, 2}}},
 		{Name: "ICUBE", Base: 10, Size: 24, Axes: []Axis{{2, 1}, {3, 2}, {4, 6}}},
 	}
-	if !reflect.DeepEqual(program.Arrays, want) || program.ArrayCells != 34 {
-		t.Fatalf("array layout = %+v (%d cells), want %+v (34 cells)", program.Arrays, program.ArrayCells, want)
+	if !reflect.DeepEqual(program.Arrays, want) || program.Cells != 35 {
+		t.Fatalf("array layout = %+v (%d cells), want %+v (35 cells with I)", program.Arrays, program.Cells, want)
 	}
 	assign := program.Instructions[1].Op.(*Assignment)
 	sum := assign.Value.(Binary)
@@ -30,8 +30,8 @@ func TestDimensionLayout(t *testing.T) {
 	}
 
 	program = parse(t, "      DIMENSION IMAT(128,256)\n      STOP")
-	if program.ArrayCells != maxArrayCells {
-		t.Fatalf("array layout has %d cells, want %d", program.ArrayCells, maxArrayCells)
+	if program.Cells != maxSharedCells {
+		t.Fatalf("array layout has %d cells, want %d", program.Cells, maxSharedCells)
 	}
 }
 

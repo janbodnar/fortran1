@@ -36,6 +36,7 @@ numbers below are one-based and include cover sheets.
 | Overflow and divide check | M PDF 21 defines the three IF statements. Each goes to its first label if the trigger is on and turns it off. H PDF 11 describes the indicators, and H PDF 23 tabulates the ones that floating instructions turn on. Neither M nor A states the value stored after such an event. | T-FLOAT, T-CTRL, D-TRIGGER |
 | FREQUENCY | M PDF 39–40 describes estimates that guided the assignment of index registers and lists the statements that take them. A XI removes PAUSE from that table. | T-CTRL, D-FREQ |
 | Arrays | M PDF 12–13 and 37. DIMENSION must precede the first use of each array. Each array has one to three axes with unsigned fixed-point extents. A subscript is a constant or one fixed scalar with an optional constant multiplier and displacement. The first index varies fastest as 704 addresses decrease. A IX amends the whole-array formatted I/O shorthand in M PDF 27 to traverse that sequence in reverse. | T-ARRAY, T-IO, D-ARRAY |
+| EQUIVALENCE | M PDF 38–39. Each pair of parentheses names two or more quantities that share a location. A single number p after a name means the p-th location from the start of the variable or array, and 1 if omitted. The statement may stand anywhere. M PDF 42 gives the fixed-point word as a sign and a magnitude in the decrement field, with zeros elsewhere. H PDF 8 gives the floating-point word. | T-ARRAY, D-EQUIV |
 | Built-ins | M PDF 15 documents the baseline 14. A III adds FLOATF, XFIXF, SIGNF and XSIGNF. L PDF 1 lists the addenda among the initial shipment materials. All 18 signatures are implemented. The table scan confirms the numeric suffixes 0 and 1 and the ≥2 extrema arity. The letter does not identify a revision of the surviving addenda or demonstrate the executable behavior of each entry. | T-FUNC |
 | Statement functions | A II and dated P2 PDF 14–15 both document them around release. The interpreter follows A II by requiring definitions before the first executable statement. Definitions use distinct scalar dummies, current free variables, and references to earlier definitions. P2 gives the earlier placement rule of putting definitions first. | T-FUNC |
 | Tape library | L PDF 2 lists seven shipped floating-to-floating functions from six routines. SINF, COSF, EXPF, ATANF, LOGF, SQRTF and TANHF. The interpreter implements SQRTF for the adapted GXXF example. The letter identifies its SHARE source as CL SQR3 and float-to-float signature. D-LIB specifies the interpreter domain and precision. | T-FUNC, D-LIB |
@@ -78,7 +79,7 @@ scope.
 | READ | Implemented with a separate formatted data stream |
 | PUNCH, READ INPUT TAPE, WRITE OUTPUT TAPE, READ TAPE, READ DRUM, WRITE TAPE, WRITE DRUM, END FILE, REWIND, BACKSPACE | Deferred peripheral operations |
 | DIMENSION | Implemented for fixed- and floating-point arrays |
-| EQUIVALENCE | Deferred storage association |
+| EQUIVALENCE | Implemented under D-EQUIV |
 | FREQUENCY | Checked and otherwise ignored under D-FREQ |
 | Statement function | Implemented |
 

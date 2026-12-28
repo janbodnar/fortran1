@@ -3,14 +3,16 @@ package syntax
 
 import "fortran1/internal/source"
 
-// Program is ready for execution. Scalar slots index Symbols and DO
+// Program is ready for execution. Scalar slots index Symbols and Addresses.
+// Addresses and array bases count the cells of one common store. DO
 // terminals index Instructions. FORMAT labels index the separate Formats table.
 type Program struct {
 	Instructions []Instruction
 	Formats      map[int]*Format
 	Symbols      []string
+	Addresses    []int
 	Arrays       []*Array
-	ArrayCells   int
+	Cells        int
 	Tested       Trigger // triggers that any IF of the deck tests
 	boundaries   []int
 }
@@ -241,4 +243,5 @@ type statement struct {
 	dimensions  []dimension
 	function    *StatementFunction
 	frequencies []frequency
+	shared      [][]location
 }

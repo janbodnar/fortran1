@@ -33,25 +33,21 @@ func TestArrayStorageOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	memory := storage{arrays: make([]cell, program.ArrayCells)}
+	memory := storage{program: program, cells: make([]cell, program.Cells)}
 	for _, instruction := range program.Instructions[:5] {
 		assign := instruction.Op.(*syntax.Assignment)
 		target, err := memory.locate(assign.Target)
 		if err != nil {
 			t.Fatal(err)
 		}
-		target.store(float64(assign.Value.(syntax.Literal).Value), true)
+		memory.cells[target].store(syntax.Fixed, float64(assign.Value.(syntax.Literal).Value))
 	}
-	cube := memory.arrayCells(program.Arrays[0])
-	vector := memory.arrayCells(program.Arrays[1])
+	cube, vector := memory.cells[:24], memory.cells[24:26]
 	var wantCube [24]cell
 	for offset, value := range map[int]float64{1: 1, 2: 2, 6: 3, 23: 4} {
-		wantCube[offset].store(value, true)
+		wantCube[offset].store(syntax.Fixed, value)
 	}
 	wantVector := [2]cell{{value: 5, defined: true, version: 1}, {}}
-	if len(cube) != len(wantCube) || len(vector) != len(wantVector) {
-		t.Fatalf("traversal lengths = %d and %d, want 24 and 2", len(cube), len(vector))
-	}
 	if [24]cell(cube) != wantCube || [2]cell(vector) != wantVector {
 		t.Fatalf("storage-order cube = %v, vector = %v", cube, vector)
 	}

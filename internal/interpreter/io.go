@@ -29,14 +29,14 @@ type transfer struct {
 	emitted    bool
 }
 
-func (f *formattedIO) transfer(at source.Position, op *syntax.FormattedIO, format *syntax.Format, variables storage) error {
-	t := transfer{formattedIO: f, at: at, read: op.Read}
+func (f *formattedIO) transfer(card syntax.Instruction, op *syntax.FormattedIO, format *syntax.Format, variables storage) error {
+	t := transfer{formattedIO: f, at: card.Position, read: op.Read}
 	cursor := formatCursor{outer: fieldCursor{fields: format.Fields}}
 	canRevert := hasNumericField(format.Fields[format.Reversion:])
 	if len(op.Items) != 0 && !canRevert && !hasNumericField(format.Fields[:format.Reversion]) {
 		return t.failure("FORMAT reversion has no numeric field")
 	}
-	err := variables.walkIO(op.Items, func(v *syntax.Variable, cell *cell) error {
+	err := variables.walkIO(op.Items, card.Range, func(active *syntax.Loop, v *syntax.Variable, address int) error {
 		field, err := t.nextNumeric(&cursor)
 		if err != nil {
 			return err
@@ -56,7 +56,12 @@ func (f *formattedIO) transfer(at source.Position, op *syntax.FormattedIO, forma
 				return err
 			}
 		}
-		return t.number(field, v, cell)
+		if op.Read {
+			if err := variables.checkElementWrite(active, v, address); err != nil {
+				return err
+			}
+		}
+		return t.number(field, variables, v, address)
 	})
 	if err != nil {
 		return err
@@ -94,7 +99,7 @@ func (t *transfer) nextNumeric(cursor *formatCursor) (*syntax.Field, error) {
 	}
 }
 
-func (t *transfer) number(field *syntax.Field, v *syntax.Variable, cell *cell) error {
+func (t *transfer) number(field *syntax.Field, variables storage, v *syntax.Variable, address int) error {
 	if field.Mode() != v.Mode() {
 		return &source.Diagnostic{
 			Kind: source.RuntimeFailure, Position: v.Position,
@@ -102,16 +107,17 @@ func (t *transfer) number(field *syntax.Field, v *syntax.Variable, cell *cell) e
 		}
 	}
 	if t.read {
-		return t.readNumber(field, cell)
+		return t.readNumber(field, &variables.cells[address])
 	}
-	if !cell.defined {
-		return undefined(v, cell)
+	value, err := variables.read(v, address)
+	if err != nil {
+		return err
 	}
-	value, err := printNumber(field, t.scale, cell.value)
+	text, err := printNumber(field, t.scale, value)
 	if err != nil {
 		return t.failure("%s", err)
 	}
-	return t.appendField(value)
+	return t.appendField(text)
 }
 
 func (t *transfer) hollerith(field *syntax.Field) error {

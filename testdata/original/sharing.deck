@@ -1,0 +1,9 @@
+      DIMENSION A(4),B(2)
+      EQUIVALENCE (A(3),B),(X,Y)
+      DO 10 I = 1,4
+   10 A(I) = I
+      B(1) = 30.
+      X = 5.
+      PRINT 20,(A(I),I=1,4),Y
+   20 FORMAT(1H ,5F6.1)
+      STOP

@@ -57,7 +57,7 @@ func (t *transfer) inputField(width int) (string, error) {
 	return field + strings.Repeat(" ", width-len(field)), nil
 }
 
-func (t *transfer) readNumber(field *syntax.Field, cell *cell) error {
+func (t *transfer) readNumber(field *syntax.Field, target *cell) error {
 	column := t.column + 1
 	raw, err := t.inputField(field.Width)
 	if err != nil {
@@ -67,7 +67,7 @@ func (t *transfer) readNumber(field *syntax.Field, cell *cell) error {
 	if err != nil {
 		return t.failure("data card %d, column %d: %s (%c%d field %q)", t.card, column, err, field.Kind, field.Width, raw)
 	}
-	cell.store(value, true)
+	target.store(field.Mode(), value)
 	return nil
 }
 

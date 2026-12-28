@@ -3,26 +3,34 @@ package interpreter
 import (
 	"fmt"
 
+	"fortran1/internal/float704"
 	"fortran1/internal/source"
 	"fortran1/internal/syntax"
 )
 
+// cell is one word of storage. EQUIVALENCE can give it names of both modes,
+// so it records the mode of the number that was stored last.
 type cell struct {
 	value   float64
+	mode    syntax.Mode
 	defined bool
 	label   bool // value is a statement label from ASSIGN, not a number
 	version uint64
 }
 
 type storage struct {
-	scalars   []cell
-	arrays    []cell
+	program   *syntax.Program
+	cells     []cell
 	arguments []float64
 	triggers  *triggers // nil where an event must stop the program
 }
 
-func (c *cell) store(value float64, defined bool) {
-	*c = cell{value: value, defined: defined, version: c.version + 1}
+func (c *cell) store(mode syntax.Mode, value float64) {
+	*c = cell{value: value, mode: mode, defined: true, version: c.version + 1}
+}
+
+func (c *cell) clear() {
+	*c = cell{version: c.version + 1}
 }
 
 func (c *cell) assign(label int) {
@@ -33,25 +41,59 @@ func (s storage) load(variable *syntax.Variable) (float64, error) {
 	if variable.Dummy {
 		return s.arguments[variable.Slot], nil
 	}
-	cell, err := s.locate(variable)
+	address, err := s.locate(variable)
 	if err != nil {
 		return 0, err
 	}
-	if !cell.defined {
-		return 0, undefined(variable, cell)
-	}
-	return cell.value, nil
+	return s.read(variable, address)
 }
 
-func undefined(variable *syntax.Variable, cell *cell) error {
+// read returns the number at an address in the mode of the variable. A number
+// that was stored in the other mode is decoded again from its 704 word.
+func (s storage) read(variable *syntax.Variable, address int) (float64, error) {
+	cell := &s.cells[address]
 	if cell.label {
-		return variableFailure(variable, "variable %s holds statement label %d", variable.Name, int(cell.value))
+		return 0, variableFailure(variable, "variable %s holds statement label %d", variable.Name, int(cell.value))
 	}
 	kind := "variable"
 	if variable.Array != nil {
 		kind = "array element"
 	}
-	return variableFailure(variable, "undefined %s %s", kind, variable.Name)
+	if !cell.defined {
+		return 0, variableFailure(variable, "undefined %s %s", kind, variable.Name)
+	}
+	if cell.mode == variable.Mode() {
+		return cell.value, nil
+	}
+	if variable.Mode() == syntax.Fixed {
+		word := float704.FloatWord(cell.value)
+		if value, ok := word.Fixed(); ok {
+			return float64(value), nil
+		}
+		return 0, variableFailure(variable, "%s %s holds the word %s, which is not a fixed-point number", kind, variable.Name, word)
+	}
+	word := float704.FixedWord(int64(cell.value))
+	if value, ok := word.Float(); ok {
+		return value, nil
+	}
+	return 0, variableFailure(variable, "%s %s holds the word %s, which is not a floating-point number", kind, variable.Name, word)
+}
+
+func (s storage) scalar(variable *syntax.Variable) *cell {
+	return &s.cells[s.program.Addresses[variable.Slot]]
+}
+
+// checkElementWrite stops a store into an array element that shares storage
+// with a control variable of an active DO. The binder checks other variables.
+func (s storage) checkElementWrite(active *syntax.Loop, variable *syntax.Variable, address int) error {
+	if variable.Array == nil {
+		return nil
+	}
+	control, role := s.program.Control(active, address)
+	if control == nil {
+		return nil
+	}
+	return variableFailure(variable, "element of %s shares storage with active DO %s %s", variable.Name, role, control.Name)
 }
 
 func variableFailure(variable *syntax.Variable, format string, args ...any) error {

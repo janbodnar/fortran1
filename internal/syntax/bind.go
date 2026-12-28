@@ -40,10 +40,12 @@ func bind(statements []statement) (*Program, error) {
 		}
 	}
 
-	symbols := symbolTable{slots: make(map[string]int), arrays: make(map[string]*Array), functions: functions}
+	symbols := symbolTable{slots: make(map[string]int), arrays: make(map[string]*Array), extents: make(map[string]source.Position), functions: functions}
 	var active *Loop
+	var groups [][]location
 	pc := -1
 	for i, stmt := range statements {
+		groups = append(groups, stmt.shared...)
 		for _, decl := range stmt.dimensions {
 			if err := symbols.declare(program, decl); err != nil {
 				return nil, err
@@ -67,11 +69,6 @@ func bind(statements []statement) (*Program, error) {
 			if err := symbols.reference(op.Target); err != nil {
 				return nil, err
 			}
-			if op.Target.Array == nil {
-				if err := checkDOControlWrite(active, op.Target, "assignment to"); err != nil {
-					return nil, err
-				}
-			}
 			if err := symbols.expression(op.Value); err != nil {
 				return nil, err
 			}
@@ -80,7 +77,7 @@ func bind(statements []statement) (*Program, error) {
 				return nil, err
 			}
 		case *Loop:
-			if err := symbols.bindLoopBounds(op, active); err != nil {
+			if err := symbols.bindLoopBounds(op); err != nil {
 				return nil, err
 			}
 			if err := resolveLoop(op, pc, program, destinations, labels); err != nil {
@@ -116,10 +113,17 @@ func bind(statements []statement) (*Program, error) {
 		case *TriggerIf:
 			program.Tested |= op.Trigger
 		case *Assign:
-			if err := bindAssign(&symbols, op, active, destinations, labels); err != nil {
+			if err := bindAssign(&symbols, op, destinations, labels); err != nil {
 				return nil, err
 			}
 		}
+	}
+
+	if err := symbols.layoutStorage(program, groups); err != nil {
+		return nil, err
+	}
+	if err := checkControlWrites(program); err != nil {
+		return nil, err
 	}
 
 	if len(program.Instructions) == 0 {
@@ -143,7 +147,6 @@ func bind(statements []statement) (*Program, error) {
 			return nil, err
 		}
 	}
-	program.Symbols = symbols.names
 	return program, nil
 }
 
@@ -174,35 +177,19 @@ func addSlot(slots []int, v *Variable) []int {
 	return append(slots, v.Slot)
 }
 
-func checkDOControlWrite(active *Loop, v *Variable, action string) error {
-	for loop := active; loop != nil; loop = loop.Parent {
-		if loop.Index.Slot == v.Slot {
-			return invalid(v.Position, "%s active DO index %s", action, v.Name)
-		}
-		for _, operand := range loop.parameters() {
-			if parameter, ok := operand.(*Variable); ok && parameter.Slot == v.Slot {
-				return invalid(v.Position, "%s active DO parameter %s", action, v.Name)
-			}
-		}
-	}
-	return nil
-}
-
 type symbolTable struct {
 	slots     map[string]int
 	names     []string
 	arrays    map[string]*Array
+	extents   map[string]source.Position // the last extent of each array
 	functions functionBindings
 }
 
-func (s *symbolTable) bindLoopBounds(loop, active *Loop) error {
+func (s *symbolTable) bindLoopBounds(loop *Loop) error {
 	if loop.Index.Mode() != Fixed {
 		return invalid(loop.Index.Position, "DO index %s must be fixed-point", loop.Index.Name)
 	}
 	if err := s.variable(loop.Index); err != nil {
-		return err
-	}
-	if err := checkDOControlWrite(active, loop.Index, "DO redefines"); err != nil {
 		return err
 	}
 	for _, operand := range loop.parameters() {

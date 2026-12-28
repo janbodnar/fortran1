@@ -34,7 +34,7 @@ func (c *loopControl) start(loop *syntax.Loop) error {
 		delete(c.away, loop)
 	}
 	c.active = append(c.active, frame)
-	c.variables.scalars[loop.Index.Slot].store(float64(first), true)
+	c.variables.scalar(loop.Index).store(syntax.Fixed, float64(first))
 	return nil
 }
 
@@ -85,13 +85,13 @@ func (c *loopControl) advance(pc int) int {
 		if pc != frame.loop.End {
 			break
 		}
-		index := &c.variables.scalars[frame.loop.Index.Slot]
+		index := c.variables.scalar(frame.loop.Index)
 		next := int64(index.value) + frame.step
 		if next <= frame.last {
-			index.store(float64(next), true)
+			index.store(syntax.Fixed, float64(next))
 			return frame.loop.Header + 1
 		}
-		index.store(0, false)
+		index.clear()
 		c.active = c.active[:top]
 	}
 	return pc + 1
@@ -111,7 +111,7 @@ func (s storage) computedTarget(op *syntax.ComputedGoTo) (syntax.Branch, error) 
 }
 
 func (s storage) assignedTarget(op *syntax.AssignedGoTo) (syntax.Branch, error) {
-	cell := s.scalars[op.Variable.Slot]
+	cell := s.scalar(op.Variable)
 	if !cell.label {
 		return syntax.Branch{}, variableFailure(op.Variable, "GO TO variable %s has no assigned label", op.Variable.Name)
 	}
@@ -141,7 +141,7 @@ func (c *loopControl) transfer(program *syntax.Program, from int, target syntax.
 		}
 		versions := make([]uint64, len(fromRoot.ControlSlots))
 		for i, slot := range fromRoot.ControlSlots {
-			versions[i] = c.variables.scalars[slot].version
+			versions[i] = c.variables.cells[program.Addresses[slot]].version
 		}
 		c.away[fromRoot] = excursion{from: from, frames: slices.Clone(c.active), versions: versions}
 	}
@@ -159,7 +159,7 @@ func (c *loopControl) transfer(program *syntax.Program, from int, target syntax.
 		}
 	}
 	for i, slot := range toRoot.ControlSlots {
-		if c.variables.scalars[slot].version != saved.versions[i] {
+		if c.variables.cells[program.Addresses[slot]].version != saved.versions[i] {
 			return &source.Diagnostic{
 				Position: target.Label.Position,
 				Kind:     source.RuntimeFailure,

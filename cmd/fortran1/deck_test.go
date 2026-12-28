@@ -27,6 +27,7 @@ func TestDeckAcceptance(t *testing.T) {
 		{"CTRL-01", "original/control", false, "  25\n"},
 		{"CTRL-02", "original/choices", false, " ODD  1\n EVEN  2\n ODD  3\n"},
 		{"ARR-01", "original/arrays", false, "  11\n  32\n  31\n"},
+		{"EQV-01", "original/sharing", false, "    1.0   2.0  30.0   4.0   5.0\n"},
 		{"FLOAT-01", "original/floating", false, "    6\n   -3\n    7\n"},
 		{"IO-01", "original/formatted", true, "  22 12 21 11\n  11 21 12 22\n X=  1.75 Y=-0.250E 01 END\n"},
 		{"FUNC-01A", "adapted/gxxf", false, "    108.2714\n"},

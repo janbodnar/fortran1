@@ -54,8 +54,8 @@ func RunConfig(name string, deck io.Reader, config Config) error {
 
 func execute(program *syntax.Program, config Config) error {
 	variables := storage{
-		scalars:  make([]cell, len(program.Symbols)),
-		arrays:   make([]cell, program.ArrayCells),
+		program:  program,
+		cells:    make([]cell, program.Cells),
 		triggers: &triggers{tested: program.Tested},
 	}
 	control := loopControl{variables: variables}
@@ -77,11 +77,18 @@ func execute(program *syntax.Program, config Config) error {
 			if err != nil {
 				return err
 			}
-			target, err := variables.locate(op.Target)
+			address, err := variables.locate(op.Target)
 			if err != nil {
 				return err
 			}
-			target.store(value, !math.IsNaN(value))
+			if err := variables.checkElementWrite(instruction.Range, op.Target, address); err != nil {
+				return err
+			}
+			if math.IsNaN(value) {
+				variables.cells[address].clear()
+			} else {
+				variables.cells[address].store(op.Target.Mode(), value)
+			}
 		case *syntax.Loop:
 			if err := control.start(op); err != nil {
 				return err
@@ -124,9 +131,9 @@ func execute(program *syntax.Program, config Config) error {
 			pc = target.PC
 			continue
 		case *syntax.Assign:
-			variables.scalars[op.Target.Slot].assign(op.Label.Value)
+			variables.scalar(op.Target).assign(op.Label.Value)
 		case *syntax.FormattedIO:
-			if err := ioState.transfer(instruction.Position, op, program.Formats[op.Format.Value], variables); err != nil {
+			if err := ioState.transfer(instruction, op, program.Formats[op.Format.Value], variables); err != nil {
 				return err
 			}
 		case *syntax.SenseLightIf:

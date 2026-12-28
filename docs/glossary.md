@@ -73,6 +73,11 @@ switches that the operator set by hand. `PAUSE` and `STOP` showed a number
 there. The interpreter writes that number to stderr, and `--switch` sets the  
 switches. [IBM reference manual, console statements][ibm-control]  
 
+**Equivalence.** An arrangement in which several names share one storage cell.  
+The number after a name in `EQUIVALENCE` counts cells in storage order and is  
+not a subscript.  
+[IBM reference manual, EQUIVALENCE](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=38)  
+
 **Trigger.** One of three machine indicators that arithmetic turned on when a  
 result was too large or too small or a divisor was zero. `IF ACCUMULATOR  
 OVERFLOW`, `IF QUOTIENT OVERFLOW` and `IF DIVIDE CHECK` test a trigger and turn  

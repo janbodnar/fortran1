@@ -2,7 +2,7 @@ package syntax
 
 import "fortran1/internal/source"
 
-// Array describes contiguous storage in declaration order. The first
+// Array describes contiguous storage from the address Base. The first
 // subscript varies fastest as the offset increases.
 type Array struct {
 	Name string
@@ -28,8 +28,6 @@ type dimension struct {
 	name    *Variable
 	extents []Literal
 }
-
-const maxArrayCells = 1 << 15
 
 func (p *parser) dimension() ([]dimension, error) {
 	var declarations []dimension
@@ -137,19 +135,19 @@ func (s *symbolTable) declare(program *Program, decl dimension) error {
 	if err := s.useVariable(v); err != nil {
 		return err
 	}
-	layout := &Array{Name: v.Name, Base: program.ArrayCells, Size: 1}
+	layout := &Array{Name: v.Name, Size: 1}
 	for _, extent := range decl.extents {
 		if extent.Value == 0 {
 			return invalid(extent.Position, "DIMENSION extent must be positive")
 		}
-		if layout.Size > (maxArrayCells-layout.Base)/extent.Value {
-			return invalid(extent.Position, "DIMENSION for %s exceeds the %d-cell array storage limit", v.Name, maxArrayCells)
+		if layout.Size > maxSharedCells/extent.Value {
+			return invalid(extent.Position, "DIMENSION for %s exceeds the %d-cell array storage limit", v.Name, maxSharedCells)
 		}
 		layout.Axes = append(layout.Axes, Axis{Extent: extent.Value, Stride: layout.Size})
 		layout.Size *= extent.Value
 	}
 	program.Arrays = append(program.Arrays, layout)
-	program.ArrayCells += layout.Size
+	s.extents[v.Name] = decl.extents[len(decl.extents)-1].Position
 	s.arrays[v.Name] = layout
 	return nil
 }

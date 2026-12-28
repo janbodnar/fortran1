@@ -102,11 +102,8 @@ func (s *symbolTable) switchVariable(v *Variable, statement string) error {
 	return s.variable(v)
 }
 
-func bindAssign(s *symbolTable, op *Assign, active *Loop, destinations map[int]int, labels map[int]source.Position) error {
+func bindAssign(s *symbolTable, op *Assign, destinations map[int]int, labels map[int]source.Position) error {
 	if err := s.switchVariable(op.Target, "ASSIGN"); err != nil {
-		return err
-	}
-	if err := checkDOControlWrite(active, op.Target, "ASSIGN redefines"); err != nil {
 		return err
 	}
 	_, err := executableLabel(op.Label, "ASSIGN", destinations, labels)

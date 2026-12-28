@@ -7,16 +7,11 @@ import (
 	"fortran1/internal/syntax"
 )
 
-// arrayCells exposes storage order for traversal. Formatted whole-array
-// transfers consume this slice from the last cell to the first.
-func (s storage) arrayCells(array *syntax.Array) []cell {
-	return s.arrays[array.Base : array.Base+array.Size]
-}
-
-func (s storage) locate(variable *syntax.Variable) (*cell, error) {
+// locate returns the address of a variable or an array element.
+func (s storage) locate(variable *syntax.Variable) (int, error) {
 	array := variable.Array
 	if array == nil {
-		return &s.scalars[variable.Slot], nil
+		return s.program.Addresses[variable.Slot], nil
 	}
 	offset := 0
 	for i, sub := range variable.Subscripts {
@@ -25,12 +20,12 @@ func (s storage) locate(variable *syntax.Variable) (*cell, error) {
 		if sub.Index != nil {
 			index, err := s.load(sub.Index)
 			if err != nil {
-				return nil, err
+				return 0, err
 			}
 			value += int64(sub.Scale) * int64(index)
 		}
 		if value < 1 || value > int64(axis.Extent) {
-			return nil, &source.Diagnostic{
+			return 0, &source.Diagnostic{
 				Position: sub.Position,
 				Kind:     source.RuntimeFailure,
 				Message:  fmt.Sprintf("subscript %d of %s is %d, outside 1 through %d", i+1, array.Name, value, axis.Extent),
@@ -38,5 +33,5 @@ func (s storage) locate(variable *syntax.Variable) (*cell, error) {
 		}
 		offset += (int(value) - 1) * axis.Stride
 	}
-	return &s.arrayCells(array)[offset], nil
+	return array.Base + offset, nil
 }

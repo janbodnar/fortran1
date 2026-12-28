@@ -310,6 +310,22 @@ element.
 ·  
 [Addendum IX](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=4)  
 
+EQUIVALENCE is non-executable and lets several names share storage.  
+
+```text
+equivalence = "EQUIVALENCE" group { "," group }
+group       = "(" location "," location { "," location } ")"
+location    = name [ "(" unsigned ")" ]
+```
+
+The number counts cells from 1 in storage order, also for a matrix, and  
+defaults to 1. Collect the groups of the whole deck, join those that share a  
+name, and reject a contradiction before execution. A store under one name  
+changes the value under all names. An assignment, READ, ASSIGN or DO may not  
+change the index or a parameter of an active DO under another name. Apply  
+D-EQUIV to cells shared between modes.  
+[Manual, EQUIVALENCE](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=38)  
+
 A labeled FORMAT supplies fields for a READ or PRINT. I fields transfer fixed  
 variables and F and E fields transfer floating variables. The digits after the  
 dot specify precision modulo ten. READ treats a punched decimal point as  

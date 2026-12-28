@@ -46,6 +46,8 @@ func (p *parser) parseStatement() (statement, error) {
 			return stmt, p.malformed(0, "FORMAT requires a statement label")
 		}
 		stmt.format, err = p.formatSpec()
+	case p.take("EQUIVALENCE"):
+		stmt.shared, err = p.equivalence()
 	case p.take("FREQUENCY"):
 		stmt.frequencies, err = p.frequency()
 	case p.take("ASSIGN"):
@@ -178,7 +180,7 @@ func deferredStatement(text string) string {
 	for _, name := range []string{
 		"READINPUTTAPE", "READTAPE", "READDRUM", "READ",
 		"WRITEOUTPUTTAPE", "WRITETAPE", "WRITEDRUM", "PUNCH", "ENDFILE", "REWIND",
-		"BACKSPACE", "EQUIVALENCE",
+		"BACKSPACE",
 	} {
 		if strings.HasPrefix(text, name) {
 			return name

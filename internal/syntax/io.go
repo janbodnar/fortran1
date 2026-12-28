@@ -103,11 +103,6 @@ func (s *symbolTable) bindIOItems(op *FormattedIO, items []IOItem, active *Loop,
 			} else if err := s.reference(v); err != nil {
 				return err
 			}
-			if op.Read && v.Array == nil {
-				if err := checkDOControlWrite(active, v, "READ redefines"); err != nil {
-					return err
-				}
-			}
 			if modes == 1<<Fixed && v.Mode() != Fixed {
 				return invalid(v.Position, "I FORMAT requires a fixed-point %s item", op.name())
 			}
@@ -116,7 +111,7 @@ func (s *symbolTable) bindIOItems(op *FormattedIO, items []IOItem, active *Loop,
 			}
 		case *ImpliedDO:
 			loop := v.Bounds
-			if err := s.bindLoopBounds(loop, active); err != nil {
+			if err := s.bindLoopBounds(loop); err != nil {
 				return err
 			}
 			loop.Parent = active

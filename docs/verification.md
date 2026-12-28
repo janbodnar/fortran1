@@ -7,7 +7,7 @@ and [Linux compatibility decisions](compatibility.md).
 ## Run the checks
 
 Run these commands from the repository root in a fresh checkout. The Go tests  
-check the exact printer records, stderr and exit status for all thirteen original  
+check the exact printer records, stderr and exit status for all fourteen original  
 and adapted decks and for IBM’s unchanged MAX-01. The loop checks that each deck also runs successfully with the built  
 executable and produces no diagnostics. It drops the PAUSE messages that  
 `console.deck` writes to stderr.  
@@ -159,6 +159,15 @@ ARR-01 prints elements (1,1), (2,3) and (1,3) of a 2×3 matrix initialized with
 10×column + row. It produced `20 20 31 31 0a 20 20 33 32 0a 20 20 33 31 0a`  
 with empty stderr and status 0.  
 
+The [layout tests](../internal/syntax/storage_test.go) check addresses for the  
+manual's own EQUIVALENCE example, matrices, joined groups, any statement order  
+and the storage limit. They also cover each source error and changes to a DO  
+index or parameter under another name.  
+[Interpreter tests](../internal/interpreter/equivalence_test.go) cover shared  
+numbers and labels, words read in the other mode, and array elements that share  
+the cell of a DO index. [Word tests](../internal/float704/word_test.go) compare  
+both number formats with octal words worked out by hand.  
+
 ## Floating-point arithmetic
 
 [Numeric tests](../internal/float704/float_test.go) cover decimal rounding  
@@ -229,7 +238,7 @@ numerical result after substitution. The available IBM sources describe the
 listings and output layout. The expected records in this repository are  
 derived from those sources and the supplied test inputs.  
 
-[CLI deck tests](../cmd/fortran1/deck_test.go) cover all thirteen original and  
+[CLI deck tests](../cmd/fortran1/deck_test.go) cover all fourteen original and  
 adapted fixtures with exact stdout, exact stderr and exit 0. IBM’s unchanged  
 MAX-01 also runs, with `STOP 77777` on stderr. The suite checks positioned  
 diagnostics from the unadapted symmetry fragment and the two  
@@ -290,6 +299,7 @@ Run the FORTRAN I companion to ZetCode’s standards comparison.
 | PAUSE, SENSE LIGHT, IF (SENSE LIGHT) and IF (SENSE SWITCH) | M PDF 20–21, A VIII, D-PAUSE and D-SENSE | T-CTRL `TestSenseLights`, `TestSenseSwitches`, `TestPause`, and `TestConsoleSourceFailures`. T-DECK `TestConsoleDeck` |
 | IF ACCUMULATOR OVERFLOW, IF QUOTIENT OVERFLOW and IF DIVIDE CHECK | M PDF 21, H PDF 11 and 23, D-TRIGGER | T-CTRL `TestTriggerStatements` and `TestTriggerTestIsSelective`. T-FLOAT `TestTriggers` and `TestTriggerRuntimeFailures`. T-DECK `TestDivisionDeck` |
 | DIMENSION, indexed storage, both numeric modes, and bounds | M PDF 12–13 and 37, D-ARRAY | T-ARRAY `TestDimensionLayout`, `TestDimensionAndSubscriptFailures`, `TestArrayStorageOrder`, and `TestArrayRuntimeFailures`. T-FLOAT `TestFloatingDeck` |
+| EQUIVALENCE and cells shared between modes | M PDF 38–39 and 42, H PDF 8, D-EQUIV | T-ARRAY `TestEquivalenceLayout`, `TestEquivalenceFailures`, `TestEquivalence`, `TestEquivalenceRuntimeFailures` and `TestWordsInTheOtherMode`. T-DECK `TestDeckAcceptance` |
 | READ and PRINT lists, FORMAT fields and groups, scaling, reversion, and carriage control | M PDF 26–31, A IX and corrected X, D-PRINT, D-FORMAT, D-DATA and D-DECIMAL | T-IO `TestFormatFields`, `TestIOBindingFailures`, `TestFormattedTransfers`, `TestFormattedTransferFailures`, and `TestFormattedRecordBoundaries` |
 | Eighteen built-ins, statement functions, and SQRTF | M PDF 14–15, A II–III, P2 PDF 14–15, L PDF 2, D-FUNC and D-LIB | T-FUNC `TestFunctionBindingFailures`, `TestInstalledFunctionResults`, `TestStatementFunctionScope`, and `TestFunctionRuntimeFailures` |
 | CLI exit status and streams, record preservation on failure, and fresh state per run | D-CLI, D-PRINT and D-HALT | T-DECK `TestDeckAcceptance`, `TestRejectedDecks`, `TestDeckRepeatedRuns`, and `TestDeckStreamFailures`. `TestCLIErrors` in [CLI error tests](../cmd/fortran1/main_test.go) |
