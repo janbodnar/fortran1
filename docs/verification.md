@@ -1,15 +1,15 @@
 # Verification
 
-The verification groups below connect Go tests and printer-record checks to
-the [specification](specification.md), [IBM source evidence](conformance.md)
-and [Linux compatibility decisions](compatibility.md).
+The verification groups below connect Go tests and printer-record checks to  
+the [specification](specification.md), [IBM source evidence](conformance.md)  
+and [Linux compatibility decisions](compatibility.md).  
 
 ## Run the checks
 
-Run these commands from the repository root in a fresh checkout. The Go
-tests check the exact printer records, stderr and exit status for all ten
-runnable decks. The loop checks that each deck also runs successfully with
-the built executable and produces no diagnostics.
+Run these commands from the repository root in a fresh checkout. The Go tests  
+check the exact printer records, stderr and exit status for all ten runnable  
+decks. The loop checks that each deck also runs successfully with the built  
+executable and produces no diagnostics.  
 
 ```sh
 (
@@ -29,12 +29,12 @@ the built executable and produces no diagnostics.
 )
 ```
 
-The Go tests contain the expected printer records, including the first
-carriage-control byte, field padding and line endings.
-[CLI acceptance tests](../cmd/fortran1/deck_test.go)
+The Go tests contain the expected printer records, including the first  
+carriage-control byte, field padding and line endings.  
+[CLI acceptance tests](../cmd/fortran1/deck_test.go)  
 
-The release checks (T-RELEASE) passed on Linux amd64 with Go 1.22.12 and Go 1.27.0.
-The race run also passed on Go 1.27.0.
+The release checks (T-RELEASE) passed on Linux amd64 with Go 1.22.12 and Go  
+1.27.0. The race run also passed on Go 1.27.0.  
 
 ```sh
 go test -race -count=1 -timeout=40s ./...
@@ -42,191 +42,198 @@ go test -race -count=1 -timeout=40s ./...
 
 ## Historical evidence
 
-The historical evidence check (T-EVID) compares the language rules and
-supported statement inventory with
-the programmer’s reference manual (M PDF 9–18, 22–31, 33, 41–44 and 51–52),
-the dated release letter and operator’s manual, the introductory manual’s
-statement-function rules, and the addenda. The conformance register identifies
-the relevant editions and remaining evidence gaps. [Historical evidence](conformance.md)
+The historical evidence check (T-EVID) compares the language rules and  
+supported statement inventory with the programmer’s reference manual (M PDF  
+9–18, 22–31, 33, 41–44 and 51–52), the dated release letter and operator’s  
+manual, the introductory manual’s statement-function rules, and the addenda.  
+The conformance register identifies the relevant editions and remaining  
+evidence gaps. [Historical evidence](conformance.md)  
 
 ## Source cards
 
-[Source tests](../internal/source/source_test.go) cover card columns, statement
-labels, continuation marks and the ten-card limit, retained source positions,
-and Appendix A characters. The Hollerith tests cover punctuation and significant
-blanks inside counted fields, including physical padding and a continuation.
-The keyword-prefix test gives the parser both the DO form and the assignment
-form without classifying either in the lexer. [IBM reference manual,
-source cards](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=9)
-· [Hollerith fields](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=30)
-· [Appendix A](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=51)
+[Source tests](../internal/source/source_test.go) cover card columns,  
+statement labels, continuation marks and the ten-card limit, retained source  
+positions, and Appendix A characters. The Hollerith tests cover punctuation  
+and significant blanks inside counted fields, including physical padding and a  
+continuation. The keyword-prefix test gives the parser both the DO form and  
+the assignment form without classifying either in the lexer.  
+[IBM reference manual, source cards](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=9)  
+·  
+[Hollerith fields](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=30)  
+·  
+[Appendix A](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=51)  
 
-The D-CARD tests cover LF, CRLF, unterminated and short cards, printable ASCII,
-ignored fields, malformed labels, orphan and excess continuations, overlong
-cards, and original card and column numbers in diagnostics. A failing reader
-checks the host I/O category and preservation of the underlying error.
-The SUM-01 source test checks all seven normalized statements and both labels.
+The D-CARD tests cover LF, CRLF, unterminated and short cards, printable  
+ASCII, ignored fields, malformed labels, orphan and excess continuations,  
+overlong cards, and original card and column numbers in diagnostics. A failing  
+reader checks the host I/O category and preservation of the underlying error.  
+The SUM-01 source test checks all seven normalized statements and both labels.  
 
 ## Syntax and label binding
 
-The [parser tests](../internal/syntax/parser_test.go) check the fixed-point
-expression tree, numeric and name limits, unary sign placement, and
-diagnostic positions on continuation cards. A spelling such as `DO10I=1`
-parses as an assignment. The comma in `DO10I=1,5` distinguishes the DO form.
+The [parser tests](../internal/syntax/parser_test.go) check the fixed-point  
+expression tree, numeric and name limits, unary sign placement, and diagnostic  
+positions on continuation cards. A spelling such as `DO10I=1` parses as an  
+assignment. The comma in `DO10I=1,5` distinguishes the DO form.  
 
-Label checks cover duplicate, absent, and wrong-kind references. Parser tests
-cover forward CONTINUE terminals, executable first statements, bound ordering,
-disjoint ranges, and assignment to an active index. A bare STOP may be followed
-by FORMAT statements. The executable-first rule comes from Addendum VII. [IBM Addenda VII–VIII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=4)
+Label checks cover duplicate, absent, and wrong-kind references. Parser tests  
+cover forward CONTINUE terminals, executable first statements, bound ordering,  
+disjoint ranges, and assignment to an active index. A bare STOP may be  
+followed by FORMAT statements. The executable-first rule comes from Addendum  
+VII.  
+[IBM Addenda VII–VIII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=4)  
 
-`TestSummationProgram` checks six executable instructions, the forward DO
-reference to CONTINUE 10, fixed-point variable slots for ISUM and I, and
-the PRINT reference to FORMAT 20 with width 5.
+`TestSummationProgram` checks six executable instructions, the forward DO  
+reference to CONTINUE 10, fixed-point variable slots for ISUM and I, and the  
+PRINT reference to FORMAT 20 with width 5.  
 
 ## Fixed-point arithmetic and summation
 
-The summation tests (T-SUM) reproduce partial sums 1, 3, 6, 10 and 15 by
-inserting a PRINT before the loop terminal in a test-only copy of SUM-01.
-The unchanged deck prints `20 20 20 31 35 0a`. [Runtime tests](../internal/interpreter/interpreter_test.go)
+The summation tests (T-SUM) reproduce partial sums 1, 3, 6, 10 and 15 by  
+inserting a PRINT before the loop terminal in a test-only copy of SUM-01. The  
+unchanged deck prints `20 20 20 31 35 0a`.  
+[Runtime tests](../internal/interpreter/interpreter_test.go)  
 
-The NEG-01 deck uses bounds 3 through 6, subtracts each index from zero,
-and prints `20 20 20 2d 31 38 0a`. The CLI deck tests check stdout, stderr and
-status. Missing paths and usage errors have separate checks.
-[CLI deck tests](../cmd/fortran1/deck_test.go) · [CLI error tests](../cmd/fortran1/main_test.go)
+The NEG-01 deck uses bounds 3 through 6, subtracts each index from zero, and  
+prints `20 20 20 2d 31 38 0a`. The CLI deck tests check stdout, stderr and  
+status. Missing paths and usage errors have separate checks.  
+[CLI deck tests](../cmd/fortran1/deck_test.go) ·  
+[CLI error tests](../cmd/fortran1/main_test.go)  
 
-T-FIX checks the D-FIX signed magnitude range and intermediate reduction,
-division toward zero and division by zero, and undefined variable reads.
-The loop checks include the upper bound 32767, reuse of an index in a later
-loop, and the undefined index after normal exit. T-FIX also checks D-FORMAT
-field overflow, preservation of earlier output, and D-PRINT write failures
-including a short write.
+T-FIX checks the D-FIX signed magnitude range and intermediate reduction,  
+division toward zero and division by zero, and undefined variable reads. The  
+loop checks include the upper bound 32767, reuse of an index in a later loop,  
+and the undefined index after normal exit. T-FIX also checks D-FORMAT field  
+overflow, preservation of earlier output, and D-PRINT write failures including  
+a short write.  
 
-The built executable produced the expected bytes for both decks, empty
-stderr, and status 0. Redirecting stdout to `/dev/full` and to a closed pipe
-each produced a positioned host I/O diagnostic and status 1.
+The built executable produced the expected bytes for both decks, empty stderr,  
+and status 0. Redirecting stdout to `/dev/full` and to a closed pipe each  
+produced a positioned host I/O diagnostic and status 1.  
 
 ## Control flow
 
-[Binding tests](../internal/syntax/control_test.go) cover missing and wrong-kind
-branch targets, crossing DO ranges, invalid terminals, writes to active
-controls, illegal entry, and return across an intervening DO boundary.
-[Runtime tests](../internal/interpreter/control_test.go) cover all three
-arithmetic IF arms, forward and backward transfers, variable and constant
-increments, shared terminals, normal and transfer exits, and resuming a DO
-nest after an outside excursion. A possible return is diagnosed if the
-actual exit was in a different part or a protected variable was redefined
-while outside the nest.
+[Binding tests](../internal/syntax/control_test.go) cover missing and  
+wrong-kind branch targets, crossing DO ranges, invalid terminals, writes to  
+active controls, illegal entry, and return across an intervening DO boundary.  
+[Runtime tests](../internal/interpreter/control_test.go) cover all three  
+arithmetic IF arms, forward and backward transfers, variable and constant  
+increments, shared terminals, normal and transfer exits, and resuming a DO  
+nest after an outside excursion. A possible return is diagnosed if the actual  
+exit was in a different part or a protected variable was redefined while  
+outside the nest.  
 
-CTRL-01 uses a triangular nest and returns directly to a shared terminal.
-The CLI prints `20 20 32 35 0a` with empty stderr and status 0.
+CTRL-01 uses a triangular nest and returns directly to a shared terminal. The  
+CLI prints `20 20 32 35 0a` with empty stderr and status 0.  
 
 ## Arrays
 
-[Syntax tests](../internal/syntax/array_test.go) cover declaration order,
-rank, the restricted subscript grammar, dimension products, cumulative
-allocation and non-executable labels.
-[Interpreter tests](../internal/interpreter/array_test.go) verify physical
-slice offsets for a 2×3×4 array, per-axis bounds, widened subscript
-arithmetic, undefined elements and the subscript index after normal and
-transfer exits. See D-ARRAY and D-DO for the host checks.
+[Syntax tests](../internal/syntax/array_test.go) cover declaration order,  
+rank, the restricted subscript grammar, dimension products, cumulative  
+allocation and non-executable labels.  
+[Interpreter tests](../internal/interpreter/array_test.go) verify physical  
+slice offsets for a 2×3×4 array, per-axis bounds, widened subscript  
+arithmetic, undefined elements and the subscript index after normal and  
+transfer exits. See D-ARRAY and D-DO for the host checks.  
 
-ARR-01 prints elements (1,1), (2,3) and (1,3) of a 2×3 matrix initialized
-with 10×column + row. It produced `20 20 31 31 0a 20 20 33 32 0a 20 20 33 31 0a`
-with empty stderr and status 0.
+ARR-01 prints elements (1,1), (2,3) and (1,3) of a 2×3 matrix initialized with  
+10×column + row. It produced `20 20 31 31 0a 20 20 33 32 0a 20 20 33 31 0a`  
+with empty stderr and status 0.  
 
 ## Floating-point arithmetic
 
-[Numeric tests](../internal/float704/float_test.go) cover decimal rounding
-without an intermediate binary64 rounding, even and odd ties, the
-normalized endpoints, underflow, overflow on rounding carry, zero, and
-division by zero. A separate exact rational calculation of 1.1⁴ gave
-49127043/33554432 for a literal exponent and 98254087/67108864 for a
-variable exponent after rounding each multiply. The floating-exponent
-test compares against √2 within one 704 unit in the last place.
+[Numeric tests](../internal/float704/float_test.go) cover decimal rounding  
+without an intermediate binary64 rounding, even and odd ties, the normalized  
+endpoints, underflow, overflow on rounding carry, zero, and division by zero.  
+A separate exact rational calculation of 1.1⁴ gave 49127043/33554432 for a  
+literal exponent and 98254087/67108864 for a variable exponent after rounding  
+each multiply. The floating-exponent test compares against √2 within one 704  
+unit in the last place.  
 
-[Syntax tests](../internal/syntax/floating_test.go) cover numeric spelling,
-mode errors, powers, and fixed-only DO parameters and I-format items.
-[Interpreter tests](../internal/interpreter/floating_test.go) cover
-both assignment conversions, floating arrays and IF, exponent classes,
-truncation near the fixed endpoints, and runtime failure positions.
+[Syntax tests](../internal/syntax/floating_test.go) cover numeric spelling,  
+mode errors, powers, and fixed-only DO parameters and I-format items.  
+[Interpreter tests](../internal/interpreter/floating_test.go) cover both  
+assignment conversions, floating arrays and IF, exponent classes, truncation  
+near the fixed endpoints, and runtime failure positions.  
 
-FLOAT-01 exercises the three IF branches and printed
-`20 20 20 20 36 0a 20 20 20 2d 33 0a 20 20 20 20 37 0a`.
-The comparison uses the documented host model.
+FLOAT-01 exercises the three IF branches and printed  
+`20 20 20 20 36 0a 20 20 20 2d 33 0a 20 20 20 20 37 0a`. The comparison uses  
+the documented host model.  
 
 ## Formatted input and output
 
-[Syntax checks](../internal/syntax/io_test.go) cover counted Hollerith,
-precision, group limits, format references, and writes to active DO
-controls. [Interpreter checks](../internal/interpreter/io_test.go)
-cover signed/modulo integer input, decimal placement, exponent
-spelling, scale and rounding, data EOF and reader failures. They
-also check 72 data columns, 120 printer columns, preservation of a
-carriage-control character, formatted record write failures, and output
-emitted before an error. Reversion resumes at the last group, stops if
-that section cannot consume a remaining list item, and handles slash
-and list exhaustion. READ and PRINT share Hollerith replacements within
-a run. Whole-array order and explicit nested implied DO order are checked
-against the manual and Addendum IX.
+[Syntax checks](../internal/syntax/io_test.go) cover counted Hollerith,  
+precision, group limits, format references, and writes to active DO controls.  
+[Interpreter checks](../internal/interpreter/io_test.go) cover signed/modulo  
+integer input, decimal placement, exponent spelling, scale and rounding, data  
+EOF and reader failures. They also check 72 data columns, 120 printer columns,  
+preservation of a carriage-control character, formatted record write failures,  
+and output emitted before an error. Reversion resumes at the last group, stops  
+if that section cannot consume a remaining list item, and handles slash and  
+list exhaustion. READ and PRINT share Hollerith replacements within a run.  
+Whole-array order and explicit nested implied DO order are checked against the  
+manual and Addendum IX.  
 
-IO-01 reads two cards and writes three printer records. The
-[CLI deck test](../cmd/fortran1/deck_test.go) verifies exact bytes, empty stderr
-and status 0.
+IO-01 reads two cards and writes three printer records. The  
+[CLI deck test](../cmd/fortran1/deck_test.go) verifies exact bytes, empty  
+stderr and status 0.  
 
 ## Functions
 
-The [IBM built-in table scan](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=15)
-confirms the extrema variants ending in 0F and 1F and the minimum of two
-arguments. Addendum III supplies the four additional names.
-The [April shipment letter](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Backus_to_Greenstadt-1957_04_24.pdf#page=2)
-identifies SQRTF as CL SQR3. D-FUNC and D-LIB document the host choices
-where executable 704 behavior is unverified.
+The  
+[IBM built-in table scan](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=15)  
+confirms the extrema variants ending in 0F and 1F and the minimum of two  
+arguments. Addendum III supplies the four additional names. The  
+[April shipment letter](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Backus_to_Greenstadt-1957_04_24.pdf#page=2)  
+identifies SQRTF as CL SQR3. D-FUNC and D-LIB document the host choices where  
+executable 704 behavior is unverified.  
 
-[Binding tests](../internal/syntax/function_test.go) cover arity, modes,
-seven-character names, variable conflicts, unavailable routines, definition
-order, and non-executable labels. [Runtime tests](../internal/interpreter/function_test.go)
-cover all 18 built-ins, SQRTF, signed remainders, out-of-range conversions,
-dummy and free-variable scope, and subscripted actual arguments.
+[Binding tests](../internal/syntax/function_test.go) cover arity, modes,  
+seven-character names, variable conflicts, unavailable routines, definition  
+order, and non-executable labels.  
+[Runtime tests](../internal/interpreter/function_test.go) cover all 18  
+built-ins, SQRTF, signed remainders, out-of-range conversions, dummy and  
+free-variable scope, and subscripted actual arguments.  
 
-The [CLI deck test](../cmd/fortran1/deck_test.go) compares FUNC-01A against an
-independent decimal substitution result. The width-twelve record contains
-four spaces, `108.2714`, and LF. The CLI exits 0 with empty stderr.
+The [CLI deck test](../cmd/fortran1/deck_test.go) compares FUNC-01A against an  
+independent decimal substitution result. The width-twelve record contains four  
+spaces, `108.2714`, and LF. The CLI exits 0 with empty stderr.  
 
 ## Historical and original decks
 
-The [deck inventory](deck-inventory.md) records the source listing,
-input cards, changes, and independent derivation for each adaptation.
-MAX-01A matches the October 1956 manual’s carriage-control and print-wheel
-layout. SYM-01A produces the ordered triples described by the original tape
-algorithm. FUNC-01A retains the two April 1957 primer formulas and matches
-their numerical result after substitution. The available IBM sources
-describe the listings and output layout. The expected records in this
-repository are derived from those sources and the supplied test inputs.
+The [deck inventory](deck-inventory.md) records the source listing, input  
+cards, changes, and independent derivation for each adaptation. MAX-01A  
+matches the October 1956 manual’s carriage-control and print-wheel layout.  
+SYM-01A produces the ordered triples described by the original tape algorithm.  
+FUNC-01A retains the two April 1957 primer formulas and matches their  
+numerical result after substitution. The available IBM sources describe the  
+listings and output layout. The expected records in this repository are  
+derived from those sources and the supplied test inputs.  
 
-[CLI deck tests](../cmd/fortran1/deck_test.go) cover all ten runnable
-fixtures with exact stdout, empty stderr and exit 0. The suite also checks
-positioned diagnostics from the two unadapted historical inputs and the
-two [negative decks](../testdata/negative). A missing branch label
-prevents an earlier PRINT from running. A bad subscript during execution
-preserves the record already printed. Additional tests cover failed
-data and printer streams, invalid numeric input, and EOF partway
-through MAX-01A. The same CLI process reruns MAX-01A after those data
-errors, including a different input that gives 12.50, then reproduces
-the original output. The built executable also returned status 1 for
-data EOF, an output redirected to `/dev/full`, and a closed stdout pipe.
+[CLI deck tests](../cmd/fortran1/deck_test.go) cover all ten runnable fixtures  
+with exact stdout, empty stderr and exit 0. The suite also checks positioned  
+diagnostics from the two unadapted historical inputs and the two  
+[negative decks](../testdata/negative). A missing branch label prevents an  
+earlier PRINT from running. A bad subscript during execution preserves the  
+record already printed. Additional tests cover failed data and printer  
+streams, invalid numeric input, and EOF partway through MAX-01A. The same CLI  
+process reruns MAX-01A after those data errors, including a different input  
+that gives 12.50, then reproduces the original output. The built executable  
+also returned status 1 for data EOF, an output redirected to `/dev/full`, and  
+a closed stdout pipe.  
 
-The ZetCode comparison used the article’s FORTRAN 66 and Fortran 2018
-sources with GNU Fortran 13.2.0. Their stdout and the visible 704 columns
-matched byte for byte. The modern compiler is needed only for repeating
-that comparison. [ZetCode source and published output](https://zetcode.com/fortran/standards/)
+The ZetCode comparison used the article’s FORTRAN 66 and Fortran 2018 sources  
+with GNU Fortran 13.2.0. Their stdout and the visible 704 columns matched byte  
+for byte. The modern compiler is needed only for repeating that comparison.  
+[ZetCode source and published output](https://zetcode.com/fortran/standards/)  
 
 ## Example transcripts
 
-The [README summation example](../README.md#build-and-run) shows the first
-printer record. These examples show formatted I/O and the ZetCode standards
-companion. Run them from the repository root with a built executable.
+The [README summation example](../README.md#build-and-run) shows the first  
+printer record. These examples show formatted I/O and the ZetCode standards  
+companion. Run them from the repository root with a built executable.  
 
-Run formatted READ and PRINT with the supplied data cards on stdin.
+Run formatted READ and PRINT with the supplied data cards on stdin.  
 
 ```sh
 ./fortran1 run testdata/original/formatted.deck < testdata/original/formatted.data
@@ -238,7 +245,7 @@ Run formatted READ and PRINT with the supplied data cards on stdin.
  X=  1.75 Y=-0.250E 01 END
 ```
 
-Run the FORTRAN I companion to ZetCode’s standards comparison.
+Run the FORTRAN I companion to ZetCode’s standards comparison.  
 
 ```sh
 ./fortran1 run testdata/original/standards.deck
@@ -265,7 +272,8 @@ Run the FORTRAN I companion to ZetCode’s standards comparison.
 | Eighteen built-ins, statement functions, and SQRTF | M PDF 14–15, A II–III, P2 PDF 14–15, L PDF 2, D-FUNC and D-LIB | T-FUNC `TestFunctionBindingFailures`, `TestInstalledFunctionResults`, `TestStatementFunctionScope`, and `TestFunctionRuntimeFailures` |
 | CLI exit status and streams, record preservation on failure, and fresh state per run | D-CLI, D-PRINT and D-HALT | T-DECK `TestDeckAcceptance`, `TestRejectedDecks`, `TestDeckRepeatedRuns`, and `TestDeckStreamFailures`. `TestCLIErrors` in [CLI error tests](../cmd/fortran1/main_test.go) |
 
-See the [statement inventory](conformance.md#statement-inventory) for
-deferred features, [evidence limits](conformance.md#evidence-limits) for
-remaining historical uncertainties, and [excluded historical material](deck-inventory.md#excluded-historical-material)
-for the decks and records outside the successful comparisons.
+See the [statement inventory](conformance.md#statement-inventory) for deferred  
+features, [evidence limits](conformance.md#evidence-limits) for remaining  
+historical uncertainties, and  
+[excluded historical material](deck-inventory.md#excluded-historical-material)  
+for the decks and records outside the successful comparisons.  

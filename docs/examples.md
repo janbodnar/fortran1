@@ -1,30 +1,31 @@
 # 20 runnable FORTRAN I examples
 
-Each example is a complete fixed-column source deck for the [FORTRAN I interpreter](../README.md).
-Build the interpreter from the repository root.
+Each example is a complete fixed-column source deck for the  
+[FORTRAN I interpreter](../README.md). See the [glossary](glossary.md) for  
+card layout and printer terms. Build the interpreter from the repository root.  
 
 ```sh
 go build -o ./fortran1 ./cmd/fortran1
 ```
 
-Save one `fortran` block at a time as `example.deck`, preserving its leading
-spaces. Statement labels occupy columns 1–5, and statements begin in column 7.
-Run the deck from the repository root.
+Save one `fortran` block at a time as `example.deck`, preserving its leading  
+spaces. Statement labels occupy columns 1–5, and statements begin in column 7.  
+Run the deck from the repository root.  
 
 ```sh
 ./fortran1 run example.deck
 ```
 
-Examples 17 and 18 supply data on stdin. The output blocks show exact stdout,
-including a leading blank for printer carriage control. In a FORMAT, `1H `
-supplies that blank and `I4` right-aligns an integer in four columns. Variable
-names beginning with I through N are fixed point. Other initial letters
-give floating-point variables.
+Examples 17 and 18 supply data on stdin. The output blocks show exact stdout,  
+including a leading blank for printer carriage control. In a FORMAT, `1H `  
+supplies that blank and `I4` right-aligns an integer in four columns. Variable  
+names beginning with I through N are fixed point. Other initial letters give  
+floating-point variables.  
 
 ## 1. Print a greeting
 
-A counted Hollerith field prints literal text. The count in `12H HELLO WORLD`
-includes the carriage-control blank.
+A counted Hollerith field prints literal text. The count in `12H HELLO WORLD`  
+includes the carriage-control blank.  
 
 ```fortran
       PRINT 10
@@ -38,7 +39,7 @@ includes the carriage-control blank.
 
 ## 2. Add two integers
 
-Assign two fixed-point variables and print their sum.
+Assign two fixed-point variables and print their sum.  
 
 ```fortran
       I = 7
@@ -55,8 +56,8 @@ Assign two fixed-point variables and print their sum.
 
 ## 3. Group an expression
 
-Multiplication takes precedence over addition. Parentheses give a different
-result for the same three operands.
+Multiplication takes precedence over addition. Parentheses give a different  
+result for the same three operands.  
 
 ```fortran
       I = 2 + 3*4
@@ -72,8 +73,8 @@ result for the same three operands.
 
 ## 4. Find a quotient and remainder
 
-Fixed-point division truncates toward zero. `XMODF` returns the fixed-point
-remainder.
+Fixed-point division truncates toward zero. `XMODF` returns the fixed-point  
+remainder.  
 
 ```fortran
       I = 17
@@ -91,8 +92,8 @@ remainder.
 
 ## 5. Find the area of a rectangle
 
-Use floating-point variables for the dimensions. `F7.2` prints the area in a
-seven-column field with two decimal places.
+Use floating-point variables for the dimensions. `F7.2` prints the area in a  
+seven-column field with two decimal places.  
 
 ```fortran
       WIDTH = 2.5
@@ -109,8 +110,8 @@ seven-column field with two decimal places.
 
 ## 6. Square and cube a number
 
-The `**` operator raises a number to a power. Store each result in a variable
-before PRINT.
+The `**` operator raises a number to a power. Store each result in a variable  
+before PRINT.  
 
 ```fortran
       I = 4
@@ -127,9 +128,9 @@ before PRINT.
 
 ## 7. Convert between numeric modes
 
-Assign a floating-point value to a fixed-point variable to truncate toward
-zero. Assign the integer back to a floating-point variable to print it with
-a decimal point.
+Assign a floating-point value to a fixed-point variable to truncate toward  
+zero. Assign the integer back to a floating-point variable to print it with a  
+decimal point.  
 
 ```fortran
       X = -3.75
@@ -146,8 +147,8 @@ a decimal point.
 
 ## 8. Jump to a labeled statement
 
-`GO TO 20` transfers control directly to the PRINT statement, skipping the
-assignment of 99.
+`GO TO 20` transfers control directly to the PRINT statement, skipping the  
+assignment of 99.  
 
 ```fortran
       I = 7
@@ -164,8 +165,8 @@ assignment of 99.
 
 ## 9. Classify a number by sign
 
-Arithmetic IF takes three labels for a negative, zero, or positive result,
-in that order. Change the initial value to `0` or `3` to try the other paths.
+Arithmetic IF takes three labels for a negative, zero, or positive result, in  
+that order. Change the initial value to `0` or `3` to try the other paths.  
 
 ```fortran
       I = -3
@@ -186,8 +187,8 @@ in that order. Change the initial value to `0` or `3` to try the other paths.
 
 ## 10. Find the larger of two integers
 
-Branch on the difference. Equal values and a positive difference share
-the same branch.
+Branch on the difference. Equal values and a positive difference share the  
+same branch.  
 
 ```fortran
       I = 8
@@ -207,8 +208,8 @@ the same branch.
 
 ## 11. Count by twos
 
-The third DO parameter sets the increment. The PRINT at label 10 is the
-last statement of the loop and runs once per iteration.
+The third DO parameter sets the increment. The PRINT at label 10 is the last  
+statement of the loop and runs once per iteration.  
 
 ```fortran
       DO 10 I=2,8,2
@@ -226,8 +227,8 @@ last statement of the loop and runs once per iteration.
 
 ## 12. Sum the integers from 1 to 10
 
-Accumulate a running total. `CONTINUE` supplies the labeled end of the DO
-range.
+Accumulate a running total. `CONTINUE` supplies the labeled end of the DO  
+range.  
 
 ```fortran
       ISUM = 0
@@ -245,7 +246,7 @@ range.
 
 ## 13. Calculate a factorial
 
-Initialize the product to one and multiply by the integers from 1 through 5.
+Initialize the product to one and multiply by the integers from 1 through 5.  
 
 ```fortran
       N = 5
@@ -263,8 +264,8 @@ Initialize the product to one and multiply by the integers from 1 through 5.
 
 ## 14. Print a small multiplication table
 
-Nest two DO loops to print a record containing the two factors and their
-product for each pair.
+Nest two DO loops to print a record containing the two factors and their  
+product for each pair.  
 
 ```fortran
       DO 20 I=1,2
@@ -287,8 +288,8 @@ product for each pair.
 
 ## 15. Fill and print an array
 
-Declare four elements with DIMENSION. The implied DO in the PRINT list
-visits the elements from index 1 through 4 and prints them on one record.
+Declare four elements with DIMENSION. The implied DO in the PRINT list visits  
+the elements from index 1 through 4 and prints them on one record.  
 
 ```fortran
       DIMENSION ISQ(4)
@@ -305,8 +306,8 @@ visits the elements from index 1 through 4 and prints them on one record.
 
 ## 16. Fill and print a two-dimensional array
 
-Use one DO for each subscript. A second loop holds the row index fixed while
-an implied DO lists the columns on a single record.
+Use one DO for each subscript. A second loop holds the row index fixed while  
+an implied DO lists the columns on a single record.  
 
 ```fortran
       DIMENSION IMAT(2,3)
@@ -327,8 +328,8 @@ an implied DO lists the columns on a single record.
 
 ## 17. Read two integers from one card
 
-`2I3` reads two consecutive three-column fields. The sample card holds
-` 12` and `  7`.
+`2I3` reads two consecutive three-column fields. The sample card holds ` 12`  
+and `  7`.  
 
 ```fortran
       READ 10,I,J
@@ -349,8 +350,8 @@ printf '%s\n' ' 12  7' | ./fortran1 run example.deck
 
 ## 18. Convert Celsius to Fahrenheit
 
-Read a temperature in a five-column field and use floating-point constants
-to evaluate the conversion.
+Read a temperature in a five-column field and use floating-point constants to  
+evaluate the conversion.  
 
 ```fortran
       READ 10,CEL
@@ -371,7 +372,7 @@ printf '%s\n' ' 20.0' | ./fortran1 run example.deck
 
 ## 19. Find the hypotenuse
 
-Call `SQRTF` with the sum of the squares of the two shorter sides.
+Call `SQRTF` with the sum of the squares of the two shorter sides.  
 
 ```fortran
       A = 3.
@@ -388,8 +389,8 @@ Call `SQRTF` with the sum of the squares of the two shorter sides.
 
 ## 20. Define and call a statement function
 
-Define `AREAF` before the first executable statement, then call it with two
-different pairs of floating-point dimensions.
+Define `AREAF` before the first executable statement, then call it with two  
+different pairs of floating-point dimensions.  
 
 ```fortran
       AREAF(X,Y) = X*Y

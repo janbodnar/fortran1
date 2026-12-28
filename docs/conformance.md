@@ -1,7 +1,7 @@
 # Historical evidence register
 
-The project targets FORTRAN 4-1-4-1, the first IBM 704 release. PDF page
-numbers below are one-based and include cover sheets.
+The project targets FORTRAN 4-1-4-1, the first IBM 704 release. PDF page  
+numbers below are one-based and include cover sheets.  
 
 | ID | Source | Use |
 | --- | --- | --- |
@@ -40,28 +40,30 @@ numbers below are one-based and include cover sheets.
 
 ## Evidence limits
 
-The release claim covers the tested source-language subset and the Linux
-conventions in [compatibility decisions](compatibility.md). Its executable checks
-use independently derived expected records and the surviving listings
-and format descriptions. [Acceptance and coverage audit](verification.md#run-the-checks)
+The release claim covers the tested source-language subset and the Linux  
+conventions in [compatibility decisions](compatibility.md). Its executable  
+checks use independently derived expected records and the surviving listings  
+and format descriptions.  
+[Acceptance and coverage audit](verification.md#run-the-checks)  
 
-- The April shipment letter lists addenda, and the project follows the
-  surviving copy including the appended FORMAT correction. The specific
-  revision shipped and the correction’s distribution date are unverified.
-- The arithmetic model specifies evaluation order, rounding and failures
-  at source level. Instruction execution, compiler optimization,
-  machine indicators, console display and peripheral effects are outside
-  the interpreter’s scope. Bit-level behavior against an April compiler and
-  the CL SQR3 tape routine remains unverified.
-- The available listings document the example algorithms and print layout.
-  Exact April compiler printer equivalence remains unverified. The
-  [deck inventory](deck-inventory.md) identifies project-supplied data,
-  source adaptations and the separate modern compiler comparison.
+- The April shipment letter lists addenda, and the project follows the  
+  surviving copy including the appended FORMAT correction. The specific  
+  revision shipped and the correction’s distribution date are unverified.  
+- The arithmetic model specifies evaluation order, rounding and failures at  
+  source level. Instruction execution, compiler optimization, machine  
+  indicators, console display and peripheral effects are outside the  
+  interpreter’s scope. Bit-level behavior against an April compiler and the CL  
+  SQR3 tape routine remains unverified.  
+- The available listings document the example algorithms and print layout.  
+  Exact April compiler printer equivalence remains unverified. The  
+  [deck inventory](deck-inventory.md) identifies project-supplied data, source  
+  adaptations and the separate modern compiler comparison.  
 
 ## Statement inventory
 
-The forms below cover the 32 entries in M Appendix B (PDF 52) and the function
-definition in A II. Bare and numbered STOP are listed separately to show scope.
+The forms below cover the 32 entries in M Appendix B (PDF 52) and the function  
+definition in A II. Bare and numbered STOP are listed separately to show  
+scope.  
 
 | Statements | Disposition |
 | --- | --- |
@@ -76,5 +78,5 @@ definition in A II. Bare and numbered STOP are listed separately to show scope.
 | FREQUENCY | Deferred compiler hint. Historical adaptations may omit it with a recorded justification |
 | Statement function | Implemented |
 
-The six deferred April tape-library functions are SINF, COSF, EXPF,
-ATANF, LOGF and TANHF. SQRTF is available under D-LIB.
+The six deferred April tape-library functions are SINF, COSF, EXPF, ATANF,  
+LOGF and TANHF. SQRTF is available under D-LIB.  

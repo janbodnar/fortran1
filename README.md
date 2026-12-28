@@ -1,14 +1,15 @@
 # FORTRAN I (1957) reimplementation
 
-A Go interpreter for a tested subset of IBM 704 FORTRAN 4-1-4-1, the
-April 1957 release. It runs historical examples for ZetCode’s Fortran series.
-[IBM’s programmer’s reference manual](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf)
-· [April 1957 operator’s manual](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Prelim_Oper_Man-1957_04_07.pdf#page=1)
+A Go interpreter for a tested subset of IBM 704 FORTRAN 4-1-4-1, the April  
+1957 release. It runs historical examples for ZetCode’s Fortran series.  
+[IBM’s programmer’s reference manual](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf)  
+·  
+[April 1957 operator’s manual](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Prelim_Oper_Man-1957_04_07.pdf#page=1)  
 
 ## Build and run
 
-From the repository root on Linux with Go 1.22 or later, build the executable
-and run the summation deck.
+From the repository root on Linux with Go 1.22 or later, build the executable  
+and run the summation deck.  
 
 ```sh
 go build -o ./fortran1 ./cmd/fortran1
@@ -19,12 +20,12 @@ go build -o ./fortran1 ./cmd/fortran1
    15
 ```
 
-On the IBM 704, PRINT sent output to a line printer. The first space is the
-carriage-control character. The Linux CLI preserves it and the two spaces of
-field padding on stdout, then adds a newline.
-[IBM’s description of PRINT](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=33)
+On the IBM 704, PRINT sent output to a line printer. The first space is the  
+carriage-control character. The Linux CLI preserves it and the two spaces of  
+field padding on stdout, then adds a newline.  
+[IBM’s description of PRINT](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=33)  
 
-Use input redirection for a deck that reads data cards.
+Use input redirection for a deck that reads data cards.  
 
 ```sh
 ./fortran1 run testdata/original/formatted.deck < testdata/original/formatted.data
@@ -32,9 +33,10 @@ Use input redirection for a deck that reads data cards.
 
 ## Documentation
 
-- [20 runnable FORTRAN I examples](docs/examples.md)
-- [Language and interpreter specification](docs/specification.md)
-- [Historical evidence and supported statements](docs/conformance.md)
-- [Linux conventions and numerical limits](docs/compatibility.md)
-- [Deck inventory and historical provenance](docs/deck-inventory.md)
-- [Test coverage and verification commands](docs/verification.md)
+- [20 runnable FORTRAN I examples](docs/examples.md)  
+- [Historical FORTRAN I glossary](docs/glossary.md)  
+- [Language and interpreter specification](docs/specification.md)  
+- [Historical evidence and supported statements](docs/conformance.md)  
+- [Linux conventions and numerical limits](docs/compatibility.md)  
+- [Deck inventory and historical provenance](docs/deck-inventory.md)  
+- [Test coverage and verification commands](docs/verification.md)  
