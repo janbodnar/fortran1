@@ -11,10 +11,13 @@ import (
 	"syscall"
 
 	"fortran1/internal/interpreter"
-	"fortran1/internal/source"
 )
 
-const usage = "usage: fortran1 run [--switch 1,3] <deck>"
+const usage = `usage: fortran1 run [options] <deck>
+  --switch 1,3        put sense switches down
+  --punch FILE        write punched cards to a file
+  --load-tape N=FILE  fill tape unit N before the run
+  --save-tape N=FILE  write tape unit N after the run`
 
 func main() {
 	// Let a closed stdout pipe report EPIPE through the ordinary I/O path.
@@ -24,12 +27,13 @@ func main() {
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	config := interpreter.Config{Data: stdin, Printer: stdout, Console: stderr}
-	path, ok := parseArgs(args, &config)
+	var files devices
+	path, ok := parseArgs(args, &config, &files)
 	if !ok {
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
-	if err := runFile(path, config); err != nil {
+	if err := runFile(path, config, &files); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
@@ -37,7 +41,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 }
 
 // parseArgs accepts options between the run command and the deck.
-func parseArgs(args []string, config *interpreter.Config) (path string, ok bool) {
+func parseArgs(args []string, config *interpreter.Config, files *devices) (path string, ok bool) {
 	if len(args) == 0 || args[0] != "run" {
 		return "", false
 	}
@@ -45,6 +49,13 @@ func parseArgs(args []string, config *interpreter.Config) (path string, ok bool)
 	options.SetOutput(io.Discard)
 	options.Func("switch", "sense switches that are down", func(list string) error {
 		return lowerSwitches(list, &config.Switches)
+	})
+	options.StringVar(&files.punch, "punch", "", "file for punched cards")
+	options.Func("load-tape", "tape unit and the file that fills it", func(value string) error {
+		return addTape(&files.load, value)
+	})
+	options.Func("save-tape", "tape unit and the file that receives it", func(value string) error {
+		return addTape(&files.save, value)
 	})
 	if err := options.Parse(args[1:]); err != nil || options.NArg() != 1 {
 		return "", false
@@ -64,18 +75,29 @@ func lowerSwitches(list string, down *[6]bool) error {
 	return nil
 }
 
-func runFile(path string, config interpreter.Config) error {
+func runFile(path string, config interpreter.Config, files *devices) error {
+	if err := files.loadTapes(); err != nil {
+		return err
+	}
+	config.Tapes = &files.tapes
+	if files.punch != "" {
+		config.Punch = files.openPunch
+	}
 	deck, err := os.Open(path)
 	if err != nil {
-		return &source.Diagnostic{Kind: source.HostIO, Message: "open source deck", Cause: err}
+		return hostFailure("open source deck", err)
 	}
 	runErr := interpreter.RunConfig(path, deck, config)
-	closeErr := deck.Close()
-	if runErr != nil {
+	deckErr := deck.Close()
+	punchErr := files.closePunch()
+	switch {
+	case runErr != nil:
 		return runErr
+	case deckErr != nil:
+		return hostFailure("close source deck", deckErr)
+	case punchErr != nil:
+		return punchErr
 	}
-	if closeErr != nil {
-		return &source.Diagnostic{Kind: source.HostIO, Message: "close source deck", Cause: closeErr}
-	}
-	return nil
+	// A failed run leaves the tape files alone.
+	return files.saveTapes()
 }

@@ -112,11 +112,113 @@ func TestDivisionDeck(t *testing.T) {
 	}
 }
 
+func TestTapeDeck(t *testing.T) {
+	dir := t.TempDir()
+	cards, saved := filepath.Join(dir, "cards.data"), filepath.Join(dir, "tape.txt")
+	deck := testdata + "original/tape.deck"
+
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"run", deck}, strings.NewReader(""), &stdout, &stderr)
+	want := deck + ":11:7: host I/O failure: PUNCH needs the option --punch\n"
+	if code != 1 || stdout.Len() != 0 || stderr.String() != want {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want %q", code, stdout.String(), stderr.String(), want)
+	}
+
+	stderr.Reset()
+	code = run([]string{"run", "--punch", cards, "--save-tape", "3=" + saved, deck}, strings.NewReader(""), &stdout, &stderr)
+	if code != 0 || stdout.String() != "    3\n    1\n" || stderr.Len() != 0 {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q", code, stdout.String(), stderr.String())
+	}
+	requireFile(t, cards, "  3  1\n")
+	// The file mark after record 3 ends the saved file.
+	requireFile(t, saved, "    1\n    2\n    3\n")
+
+	// The punched cards and the saved tape are input for a second deck.
+	second := filepath.Join(dir, "second.deck")
+	text := `      READ 10,J,K
+      READ INPUT TAPE 7,20,L
+      READ INPUT TAPE 7,20,M
+      PRINT 30,J,K,L,M
+      STOP
+   10 FORMAT(2I3)
+   20 FORMAT(I5)
+   30 FORMAT(4I3)
+`
+	if err := os.WriteFile(second, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	input, err := os.Open(cards)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer input.Close()
+	stdout.Reset()
+	code = run([]string{"run", "--load-tape", "7=" + saved, second}, input, &stdout, &stderr)
+	if code != 0 || stdout.String() != "  3  1  1  2\n" || stderr.Len() != 0 {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q", code, stdout.String(), stderr.String())
+	}
+}
+
+// A run that fails leaves the device files as far as possible untouched.
+func TestDeviceFileFailures(t *testing.T) {
+	const punch = "      I=1\n      PUNCH 10,I\n   10 FORMAT(I3)\n"
+	const write = "      I=1\n      WRITE OUTPUT TAPE 2,10,I\n   10 FORMAT(I3)\n"
+	cases := []struct {
+		name, deck, option, before, after, message string
+	}{
+		{"source error keeps cards", punch + "      GO TO 99\n", "--punch=FILE", "old\n", "old\n", "undefined branch label 99"},
+		{"runtime error keeps punched cards", punch + "      J=K\n      STOP\n", "--punch=FILE", "old\n", "  1\n", "undefined variable K"},
+		{"runtime error keeps the tape file", write + "      J=K\n      STOP\n", "--save-tape=2=FILE", "old\n", "old\n", "undefined variable K"},
+		{"long tape record", write + "      STOP\n", "--load-tape=2=FILE", "OK\n" + strings.Repeat("9", 121) + "\n", "", "FILE:2:121: host I/O failure: load tape record: exceeds 120 columns"},
+		{"unprintable tape record", write + "      STOP\n", "--load-tape=2=FILE", "A\tB\n", "", "FILE:1:2: host I/O failure: load tape record: expected printable ASCII"},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			deck, file := filepath.Join(dir, "test.deck"), filepath.Join(dir, "device")
+			for path, text := range map[string]string{deck: tt.deck, file: tt.before} {
+				if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var stdout, stderr bytes.Buffer
+			code := run([]string{"run", strings.Replace(tt.option, "FILE", file, 1), deck}, strings.NewReader(""), &stdout, &stderr)
+			message := strings.Replace(tt.message, "FILE", file, 1)
+			if code != 1 || !strings.Contains(stderr.String(), message) {
+				t.Fatalf("exit = %d, stderr = %q, want %q", code, stderr.String(), message)
+			}
+			if tt.after != "" {
+				requireFile(t, file, tt.after)
+			}
+		})
+	}
+	for option, message := range map[string]string{
+		"--punch=":       "open punch file",
+		"--load-tape=2=": "open tape file",
+		"--save-tape=2=": "open tape file",
+	} {
+		missing := option + filepath.Join(t.TempDir(), "missing", "file")
+		var stdout, stderr bytes.Buffer
+		code := run([]string{"run", missing, testdata + "original/sum.deck"}, strings.NewReader(""), &stdout, &stderr)
+		if code != 1 || !strings.Contains(stderr.String(), message) {
+			t.Fatalf("%s: exit = %d, stderr = %q", option, code, stderr.String())
+		}
+	}
+}
+
+func requireFile(t *testing.T, path, want string) {
+	t.Helper()
+	got, err := os.ReadFile(path)
+	if err != nil || string(got) != want {
+		t.Fatalf("%s = %q, error = %v, want %q", path, got, err, want)
+	}
+}
+
 func TestRejectedDecks(t *testing.T) {
 	tests := []struct {
 		path, diagnostic, stdout string
 	}{
-		{"historical/symmetric.fragment", ":1:7: unsupported feature: REWIND statement outside the initial subset", ""},
+		{"historical/symmetric.fragment", ":7:7: malformed source: unrecognized statement", ""},
 		{"negative/missing-label.deck", ":4:13: malformed source: undefined branch label 90", ""},
 		{"negative/subscript-after-print.deck", ":4:21: runtime failure: subscript 1 of IVAL is 3, outside 1 through 2", " 7\n"},
 	}

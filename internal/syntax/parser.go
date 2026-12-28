@@ -53,16 +53,28 @@ func (p *parser) parseStatement() (statement, error) {
 	case p.take("ASSIGN"):
 		stmt.Op, err = p.assign()
 	case p.take("PRINT"):
-		stmt.Op, err = p.formattedIO(false)
-	case strings.HasPrefix(p.Text, "READINPUTTAPE"), strings.HasPrefix(p.Text, "READTAPE"), strings.HasPrefix(p.Text, "READDRUM"):
+		stmt.Op, err = p.formattedIO(Printer)
+	case p.take("PUNCH"):
+		stmt.Op, err = p.formattedIO(CardPunch)
+	case p.take("READINPUTTAPE"):
+		stmt.Op, err = p.formattedIO(InputTape)
+	case p.take("WRITEOUTPUTTAPE"):
+		stmt.Op, err = p.formattedIO(OutputTape)
+	case p.take("ENDFILE"):
+		stmt.Op, err = p.tapeControl(EndFile)
+	case p.take("REWIND"):
+		stmt.Op, err = p.tapeControl(Rewind)
+	case p.take("BACKSPACE"):
+		stmt.Op, err = p.tapeControl(Backspace)
+	case strings.HasPrefix(p.Text, "READTAPE"), strings.HasPrefix(p.Text, "READDRUM"):
 		return stmt, p.unsupported(0, deferredStatement(p.Text)+" statement")
 	case p.take("READ"):
-		stmt.Op, err = p.formattedIO(true)
+		stmt.Op, err = p.formattedIO(CardReader)
 	case p.take("GOTO"):
 		stmt.Op, err = p.goTo()
 	case p.take("SENSELIGHT"):
 		var light int
-		light, err = p.consoleNumber("SENSE LIGHT number", 0, 4)
+		light, err = p.numberBetween("SENSE LIGHT number", 0, 4)
 		stmt.Op = SenseLight{Number: light}
 	case p.take("IF(SENSELIGHT"):
 		stmt.Op, err = p.senseLightIf()
@@ -178,9 +190,7 @@ func numbered(text, keyword string) bool {
 
 func deferredStatement(text string) string {
 	for _, name := range []string{
-		"READINPUTTAPE", "READTAPE", "READDRUM", "READ",
-		"WRITEOUTPUTTAPE", "WRITETAPE", "WRITEDRUM", "PUNCH", "ENDFILE", "REWIND",
-		"BACKSPACE",
+		"READTAPE", "READDRUM", "WRITETAPE", "WRITEDRUM",
 	} {
 		if strings.HasPrefix(text, name) {
 			return name

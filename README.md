@@ -68,6 +68,19 @@ deck tests for them, for example with IF DIVIDE CHECK.
  CHECK ON
 ```
 
+PUNCH writes cards to the file named by `--punch`. The ten tape units live in  
+memory for one run. The options `--load-tape 3=FILE` and `--save-tape 3=FILE`  
+connect a unit with a text file, one record per line.  
+
+```sh
+./fortran1 run --punch cards.data testdata/original/tape.deck
+```
+
+```text
+    3
+    1
+```
+
 ## Documentation
 
 - [20 runnable FORTRAN I examples](docs/examples.md)  

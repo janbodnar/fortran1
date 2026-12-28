@@ -93,8 +93,8 @@ func (p *parser) frequency() ([]frequency, error) {
 	}
 }
 
-// switchVariable binds the unsubscripted fixed-point variable of ASSIGN and
-// of the computed and assigned GO TO.
+// switchVariable binds the unsubscripted fixed-point variable of ASSIGN, of
+// the computed and assigned GO TO, and of a tape unit.
 func (s *symbolTable) switchVariable(v *Variable, statement string) error {
 	if v.Mode() != Fixed {
 		return invalid(v.Position, "%s variable %s must be fixed-point", statement, v.Name)

@@ -15,7 +15,7 @@ func (p *parser) senseSwitchIf() (*SenseSwitchIf, error) {
 // senseIf reads the rest of an IF from the light or switch number on.
 func (p *parser) senseIf(description string, maximum int, number *int, targets []Branch) error {
 	var err error
-	if *number, err = p.consoleNumber(description, 1, maximum); err != nil {
+	if *number, err = p.numberBetween(description, 1, maximum); err != nil {
 		return err
 	}
 	if !p.take(")") {
@@ -24,8 +24,8 @@ func (p *parser) senseIf(description string, maximum int, number *int, targets [
 	return p.ifLabels(targets)
 }
 
-// consoleNumber reads a constant. The manual does not allow a variable here.
-func (p *parser) consoleNumber(description string, minimum, maximum int) (int, error) {
+// numberBetween reads a constant and checks its range.
+func (p *parser) numberBetween(description string, minimum, maximum int) (int, error) {
 	start := p.next
 	number, err := p.unsigned(description)
 	if err != nil {

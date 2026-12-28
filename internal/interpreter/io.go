@@ -14,13 +14,17 @@ type formattedIO struct {
 	input   *bufio.Reader
 	card    int
 	printer io.Writer
+	punch   io.Writer
+	tapes   *Tapes
 	text    map[*syntax.Field]string
 }
 
 type transfer struct {
 	*formattedIO
 	at         source.Position
-	read       bool
+	device     syntax.Device
+	unit       int   // tape unit, or zero
+	tape       *Tape // nil unless the device is a tape
 	scale      int
 	column     int
 	current    string
@@ -30,7 +34,14 @@ type transfer struct {
 }
 
 func (f *formattedIO) transfer(card syntax.Instruction, op *syntax.FormattedIO, format *syntax.Format, variables storage) error {
-	t := transfer{formattedIO: f, at: card.Position, read: op.Read}
+	t := transfer{formattedIO: f, at: card.Position, device: op.Device}
+	if op.Device.Tape() {
+		unit, err := variables.tapeUnit(op.Unit)
+		if err != nil {
+			return err
+		}
+		t.unit, t.tape = unit, &f.tapes[unit-1]
+	}
 	cursor := formatCursor{outer: fieldCursor{fields: format.Fields}}
 	canRevert := hasNumericField(format.Fields[format.Reversion:])
 	if len(op.Items) != 0 && !canRevert && !hasNumericField(format.Fields[:format.Reversion]) {
@@ -56,7 +67,7 @@ func (f *formattedIO) transfer(card syntax.Instruction, op *syntax.FormattedIO, 
 				return err
 			}
 		}
-		if op.Read {
+		if op.Device.Reads() {
 			if err := variables.checkElementWrite(active, v, address); err != nil {
 				return err
 			}
@@ -72,7 +83,7 @@ func (f *formattedIO) transfer(card syntax.Instruction, op *syntax.FormattedIO, 
 	if _, err := t.nextNumeric(&cursor); err != nil {
 		return err
 	}
-	if !op.Read && (t.output.Len() != 0 || !t.emitted) {
+	if !op.Device.Reads() && (t.output.Len() != 0 || !t.emitted) {
 		return t.endRecord()
 	}
 	return nil
@@ -106,7 +117,7 @@ func (t *transfer) number(field *syntax.Field, variables storage, v *syntax.Vari
 			Message: fmt.Sprintf("%c FORMAT mode does not match %s", field.Kind, v.Name),
 		}
 	}
-	if t.read {
+	if t.device.Reads() {
 		return t.readNumber(field, &variables.cells[address])
 	}
 	value, err := variables.read(v, address)
@@ -121,7 +132,7 @@ func (t *transfer) number(field *syntax.Field, variables storage, v *syntax.Vari
 }
 
 func (t *transfer) hollerith(field *syntax.Field) error {
-	if t.read {
+	if t.device.Reads() {
 		value, err := t.inputField(field.Width)
 		if err != nil {
 			return err
@@ -137,16 +148,16 @@ func (t *transfer) hollerith(field *syntax.Field) error {
 }
 
 func (t *transfer) appendField(value string) error {
-	if t.output.Len()+len(value) > 120 {
-		return t.failure("printer record exceeds 120 columns")
+	if limit := t.device.Columns(); t.output.Len()+len(value) > limit {
+		return t.failure("%s record exceeds %d columns", t.medium(), limit)
 	}
 	t.output.WriteString(value)
 	return nil
 }
 
 func (t *transfer) endRecord() error {
-	if t.read {
-		if err := t.ensureCard(); err != nil {
+	if t.device.Reads() {
+		if err := t.ensureRecord(); err != nil {
 			return err
 		}
 		t.current = ""
@@ -154,12 +165,35 @@ func (t *transfer) endRecord() error {
 		t.column = 0
 		return nil
 	}
-	if err := writeRecord(t.printer, t.output.String()); err != nil {
-		return &source.Diagnostic{Position: t.at, Kind: source.HostIO, Message: "write printer record", Cause: err}
+	if err := t.writeOutput(t.output.String()); err != nil {
+		return &source.Diagnostic{Position: t.at, Kind: source.HostIO, Message: "write " + t.medium() + " record", Cause: err}
 	}
 	t.output.Reset()
 	t.emitted = true
 	return nil
+}
+
+func (t *transfer) writeOutput(record string) error {
+	switch t.device {
+	case syntax.CardPunch:
+		return writeRecord(t.punch, record)
+	case syntax.OutputTape:
+		t.tape.write(block{record: record})
+		return nil
+	}
+	return writeRecord(t.printer, record)
+}
+
+func (t *transfer) medium() string {
+	switch t.device {
+	case syntax.CardReader:
+		return "data"
+	case syntax.CardPunch:
+		return "punch"
+	case syntax.InputTape, syntax.OutputTape:
+		return "tape"
+	}
+	return "printer"
 }
 
 func (t *transfer) failure(format string, args ...any) error {

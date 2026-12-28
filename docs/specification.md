@@ -25,7 +25,9 @@ transcriptions, their adaptations, and the basis for expected results.
 
 ## 2. Host interface and execution model
 
-The CLI command is `fortran1 run [--switch 1,3] <deck>`. Each line in the source file  
+The CLI command is `fortran1 run [options] <deck>`. The options are  
+`--switch 1,3`, `--punch FILE`, `--load-tape N=FILE` and `--save-tape N=FILE`,  
+described under D-SENSE, D-PUNCH and D-TAPE. Each line in the source file  
 represents a physical card. The CLI opens the source file and supplies  
 separate streams for data input, printer output and diagnostics. Each run  
 starts with fresh variables, control state and I/O cursors.  
@@ -345,6 +347,36 @@ the replacement text for the rest of that run.
 [Manual, Hollerith and reversion](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=30)  
 ·  
 [Addenda, final correction](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=7)  
+
+Five statements share the lists and FORMAT rules above.  
+
+```text
+transfer = ("READ" | "PRINT" | "PUNCH") label [ "," list ]
+         | ("READ INPUT TAPE" | "WRITE OUTPUT TAPE") unit "," label [ "," list ]
+control  = ("END FILE" | "REWIND" | "BACKSPACE") unit
+unit     = unsigned | fixedName
+```
+
+| Statement | Medium | Longest record |
+| --- | --- | --- |
+| READ | data cards on stdin | 72 columns |
+| PRINT | printer on stdout | 120 columns |
+| PUNCH | cards in the `--punch` file | 72 columns |
+| READ INPUT TAPE | tape unit | 120 columns |
+| WRITE OUTPUT TAPE | tape unit | 120 columns |
+
+A unit is 1 through 10. Check a constant before execution and a variable when  
+its statement runs. A tape is a sequence of records and end-of-file marks with  
+a position between two of them. A write adds a record at the position and  
+removes everything after it. END FILE does the same with a mark. REWIND goes  
+to the start. BACKSPACE goes back over one record or mark and has no effect at  
+the start. Reading a mark or the end of the tape is a runtime failure. Apply  
+D-PUNCH and D-TAPE to the files.  
+[Manual, unit records](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=28)  
+·  
+[Manual, PUNCH and decimal tapes](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=32)  
+·  
+[Manual, END FILE, REWIND and BACKSPACE](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=36)  
 
 ## 7. Functions and small runtime
 

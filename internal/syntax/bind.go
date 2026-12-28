@@ -76,6 +76,10 @@ func bind(statements []statement) (*Program, error) {
 			if err := bindIO(&symbols, program, labels, op, active); err != nil {
 				return nil, err
 			}
+		case *TapeControl:
+			if err := symbols.bindTapeUnit(op.Unit); err != nil {
+				return nil, err
+			}
 		case *Loop:
 			if err := symbols.bindLoopBounds(op); err != nil {
 				return nil, err
@@ -133,6 +137,7 @@ func bind(statements []statement) (*Program, error) {
 		}
 		return nil, invalid(at, "program requires an executable statement")
 	}
+	program.Punch = firstPunch(program.Instructions)
 	last := program.Instructions[len(program.Instructions)-1]
 	switch last.Op.(type) {
 	case Stop, transferOperation:

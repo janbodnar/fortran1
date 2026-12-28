@@ -14,12 +14,20 @@ type ImpliedDO struct {
 func (*Variable) ioItem()  {}
 func (*ImpliedDO) ioItem() {}
 
-func (p *parser) formattedIO(read bool) (*FormattedIO, error) {
-	format, err := p.labelReference()
-	if err != nil {
+func (p *parser) formattedIO(device Device) (*FormattedIO, error) {
+	op := &FormattedIO{Device: device}
+	var err error
+	if device.Tape() {
+		if op.Unit, err = p.tapeUnit(); err != nil {
+			return nil, err
+		}
+		if !p.take(",") {
+			return nil, p.malformed(p.next, "expected ',' after tape unit")
+		}
+	}
+	if op.Format, err = p.labelReference(); err != nil {
 		return nil, err
 	}
-	op := &FormattedIO{Format: format, Read: read}
 	if p.peek() == 0 {
 		return op, nil
 	}
@@ -73,6 +81,9 @@ func (p *parser) atImpliedBounds() bool {
 }
 
 func bindIO(s *symbolTable, program *Program, labels map[int]source.Position, op *FormattedIO, active *Loop) error {
+	if err := s.bindTapeUnit(op.Unit); err != nil {
+		return err
+	}
 	format, exists := program.Formats[op.Format.Value]
 	if !exists {
 		if _, exists := labels[op.Format.Value]; exists {
@@ -104,10 +115,10 @@ func (s *symbolTable) bindIOItems(op *FormattedIO, items []IOItem, active *Loop,
 				return err
 			}
 			if modes == 1<<Fixed && v.Mode() != Fixed {
-				return invalid(v.Position, "I FORMAT requires a fixed-point %s item", op.name())
+				return invalid(v.Position, "I FORMAT requires a fixed-point %s item", op.Device.statement())
 			}
 			if modes == 1<<Floating && v.Mode() != Floating {
-				return invalid(v.Position, "E or F FORMAT requires a floating-point %s item", op.name())
+				return invalid(v.Position, "E or F FORMAT requires a floating-point %s item", op.Device.statement())
 			}
 		case *ImpliedDO:
 			loop := v.Bounds
@@ -121,11 +132,4 @@ func (s *symbolTable) bindIOItems(op *FormattedIO, items []IOItem, active *Loop,
 		}
 	}
 	return nil
-}
-
-func (op *FormattedIO) name() string {
-	if op.Read {
-		return "READ"
-	}
-	return "PRINT"
 }

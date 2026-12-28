@@ -29,6 +29,13 @@ type Config struct {
 	Printer io.Writer
 	Console io.Writer // operator messages, discarded if nil
 
+	// Punch opens the card punch after the deck has passed all source checks.
+	// Without it, a deck that contains PUNCH does not start.
+	Punch func() (io.Writer, error)
+
+	// Tapes keeps its records after the run. The units are empty if nil.
+	Tapes *Tapes
+
 	// Switches holds sense switches 1 through 6. True means down.
 	Switches [6]bool
 }
@@ -41,6 +48,9 @@ func RunConfig(name string, deck io.Reader, config Config) error {
 	if config.Console == nil {
 		config.Console = io.Discard
 	}
+	if config.Tapes == nil {
+		config.Tapes = new(Tapes)
+	}
 	statements, err := source.ReadDeck(name, deck)
 	if err != nil {
 		return err
@@ -49,10 +59,19 @@ func RunConfig(name string, deck io.Reader, config Config) error {
 	if err != nil {
 		return err
 	}
-	return execute(program, config)
+	var punch io.Writer
+	switch {
+	case config.Punch != nil:
+		if punch, err = config.Punch(); err != nil {
+			return err
+		}
+	case program.Punch.Card != 0:
+		return &source.Diagnostic{Position: program.Punch, Kind: source.HostIO, Message: "PUNCH needs the option --punch"}
+	}
+	return execute(program, config, punch)
 }
 
-func execute(program *syntax.Program, config Config) error {
+func execute(program *syntax.Program, config Config, punch io.Writer) error {
 	variables := storage{
 		program:  program,
 		cells:    make([]cell, program.Cells),
@@ -62,6 +81,8 @@ func execute(program *syntax.Program, config Config) error {
 	ioState := formattedIO{
 		input:   bufio.NewReader(config.Data),
 		printer: config.Printer,
+		punch:   punch,
+		tapes:   config.Tapes,
 		text:    make(map[*syntax.Field]string),
 	}
 	console := console{display: config.Console, switches: config.Switches}
@@ -136,6 +157,12 @@ func execute(program *syntax.Program, config Config) error {
 			if err := ioState.transfer(instruction, op, program.Formats[op.Format.Value], variables); err != nil {
 				return err
 			}
+		case *syntax.TapeControl:
+			unit, err := variables.tapeUnit(op.Unit)
+			if err != nil {
+				return err
+			}
+			config.Tapes[unit-1].control(op.Action)
 		case *syntax.SenseLightIf:
 			target := console.lightTarget(op)
 			if err := control.transfer(program, pc, target); err != nil {

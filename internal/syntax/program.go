@@ -13,7 +13,8 @@ type Program struct {
 	Addresses    []int
 	Arrays       []*Array
 	Cells        int
-	Tested       Trigger // triggers that any IF of the deck tests
+	Tested       Trigger         // triggers that any IF of the deck tests
+	Punch        source.Position // first PUNCH, zero without one
 	boundaries   []int
 }
 
@@ -83,9 +84,10 @@ type Assign struct {
 }
 
 type FormattedIO struct {
+	Device Device
+	Unit   Expression // tape unit, nil for the other devices
 	Format source.Label
 	Items  []IOItem
-	Read   bool
 }
 
 type Continue struct{}

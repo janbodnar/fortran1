@@ -7,7 +7,7 @@ and [Linux compatibility decisions](compatibility.md).
 ## Run the checks
 
 Run these commands from the repository root in a fresh checkout. The Go tests  
-check the exact printer records, stderr and exit status for all fourteen original  
+check the exact printer records, stderr and exit status for all fifteen original  
 and adapted decks and for IBM’s unchanged MAX-01. The loop checks that each deck also runs successfully with the built  
 executable and produces no diagnostics. It drops the PAUSE messages that  
 `console.deck` writes to stderr.  
@@ -24,7 +24,7 @@ executable and produces no diagnostics. It drops the PAUSE messages that
         stem=${source%.deck}
         data=/dev/null
         if [ -f "$stem.data" ]; then data=$stem.data; fi
-        "$check_dir/fortran1" run "$source" < "$data" > /dev/null 2> "$check_dir/stderr"
+        "$check_dir/fortran1" run --punch "$check_dir/cards" "$source" < "$data" > /dev/null 2> "$check_dir/stderr"
         if grep -v '^PAUSE ' "$check_dir/stderr"; then exit 1; fi
     done
 )
@@ -202,6 +202,16 @@ list exhaustion. READ and PRINT share Hollerith replacements within a run.
 Whole-array order and explicit nested implied DO order are checked against the  
 manual and Addendum IX.  
 
+[Tape tests](../internal/interpreter/tape_test.go) cover writes after REWIND,  
+BACKSPACE at the start and over a file mark, units from a variable, records of  
+several lines and of 120 columns, loaded and saved tapes, and each runtime  
+failure. They also check a 72-column punched card and punch failures.  
+[Syntax tests](../internal/syntax/tape_test.go) cover the statement forms and  
+units outside 1 through 10. TAPE-01 runs in the CLI tests, and a second deck  
+reads its punched card and its saved tape. The CLI tests also check that a  
+rejected deck keeps an existing punch file and a failed run an existing tape  
+file.  
+
 IO-01 reads two cards and writes three printer records. The  
 [CLI deck test](../cmd/fortran1/deck_test.go) verifies exact bytes, empty  
 stderr and status 0.  
@@ -238,7 +248,7 @@ numerical result after substitution. The available IBM sources describe the
 listings and output layout. The expected records in this repository are  
 derived from those sources and the supplied test inputs.  
 
-[CLI deck tests](../cmd/fortran1/deck_test.go) cover all fourteen original and  
+[CLI deck tests](../cmd/fortran1/deck_test.go) cover all fifteen original and  
 adapted fixtures with exact stdout, exact stderr and exit 0. IBM’s unchanged  
 MAX-01 also runs, with `STOP 77777` on stderr. The suite checks positioned  
 diagnostics from the unadapted symmetry fragment and the two  
@@ -301,6 +311,7 @@ Run the FORTRAN I companion to ZetCode’s standards comparison.
 | DIMENSION, indexed storage, both numeric modes, and bounds | M PDF 12–13 and 37, D-ARRAY | T-ARRAY `TestDimensionLayout`, `TestDimensionAndSubscriptFailures`, `TestArrayStorageOrder`, and `TestArrayRuntimeFailures`. T-FLOAT `TestFloatingDeck` |
 | EQUIVALENCE and cells shared between modes | M PDF 38–39 and 42, H PDF 8, D-EQUIV | T-ARRAY `TestEquivalenceLayout`, `TestEquivalenceFailures`, `TestEquivalence`, `TestEquivalenceRuntimeFailures` and `TestWordsInTheOtherMode`. T-DECK `TestDeckAcceptance` |
 | READ and PRINT lists, FORMAT fields and groups, scaling, reversion, and carriage control | M PDF 26–31, A IX and corrected X, D-PRINT, D-FORMAT, D-DATA and D-DECIMAL | T-IO `TestFormatFields`, `TestIOBindingFailures`, `TestFormattedTransfers`, `TestFormattedTransferFailures`, and `TestFormattedRecordBoundaries` |
+| PUNCH, READ INPUT TAPE, WRITE OUTPUT TAPE, END FILE, REWIND and BACKSPACE | M PDF 28 and 31–36, D-PUNCH and D-TAPE | T-IO `TestTapeStatements`, `TestTapeSourceFailures`, `TestTapes`, `TestPunch`, `TestTapeRuntimeFailures` and `TestPunchFailures`. T-DECK `TestTapeDeck` and `TestDeviceFileFailures` |
 | Eighteen built-ins, statement functions, and SQRTF | M PDF 14–15, A II–III, P2 PDF 14–15, L PDF 2, D-FUNC and D-LIB | T-FUNC `TestFunctionBindingFailures`, `TestInstalledFunctionResults`, `TestStatementFunctionScope`, and `TestFunctionRuntimeFailures` |
 | CLI exit status and streams, record preservation on failure, and fresh state per run | D-CLI, D-PRINT and D-HALT | T-DECK `TestDeckAcceptance`, `TestRejectedDecks`, `TestDeckRepeatedRuns`, and `TestDeckStreamFailures`. `TestCLIErrors` in [CLI error tests](../cmd/fortran1/main_test.go) |
 

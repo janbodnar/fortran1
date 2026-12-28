@@ -1,0 +1,14 @@
+      DO 10 I = 1,3
+   10 WRITE OUTPUT TAPE 3,20,I
+      END FILE 3
+      BACKSPACE 3
+      BACKSPACE 3
+      READ INPUT TAPE 3,20,J
+      PRINT 20,J
+      REWIND 3
+      READ INPUT TAPE 3,20,K
+      PRINT 20,K
+      PUNCH 30,J,K
+      STOP
+   20 FORMAT(I5)
+   30 FORMAT(2I3)

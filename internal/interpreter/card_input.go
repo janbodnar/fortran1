@@ -12,42 +12,97 @@ import (
 	"fortran1/internal/syntax"
 )
 
-func (t *transfer) ensureCard() error {
+func (t *transfer) ensureRecord() error {
 	if t.inputReady {
 		return nil
 	}
-	line, err := t.input.ReadSlice('\n')
+	var err error
+	if t.device == syntax.InputTape {
+		t.current, err = t.tapeRecord()
+	} else {
+		t.current, err = t.dataCard()
+	}
+	t.inputReady = err == nil
+	return err
+}
+
+// dataCard reads all 80 columns, although FORMAT can use only the first 72.
+func (t *transfer) dataCard() (string, error) {
+	card, err := readLine(t.input, 80)
+	switch fault := err.(type) {
+	case nil:
+		t.card++
+		return card, nil
+	case *lineFault:
+		if fault.long {
+			return "", t.failure("data card %d %s", t.card+1, fault)
+		}
+		return "", t.failure("data card %d, column %d: %s", t.card+1, fault.column, fault)
+	}
+	if err == io.EOF {
+		return "", t.failure("data EOF before card %d", t.card+1)
+	}
+	return "", &source.Diagnostic{Position: t.at, Kind: source.HostIO, Message: "read data card", Cause: err}
+}
+
+func (t *transfer) tapeRecord() (string, error) {
+	tape := t.tape
+	if tape.position == len(tape.blocks) {
+		return "", t.failure("tape %d has no more records", t.unit)
+	}
+	next := tape.blocks[tape.position]
+	if next.mark {
+		return "", t.failure("end of file on tape %d", t.unit)
+	}
+	tape.position++
+	return next.record, nil
+}
+
+// lineFault describes a line that cannot be a card or a decimal tape record.
+type lineFault struct {
+	column int // first column in error
+	long   bool
+}
+
+func (f *lineFault) Error() string {
+	if f.long {
+		return fmt.Sprintf("exceeds %d columns", f.column-1)
+	}
+	return "expected printable ASCII"
+}
+
+// readLine reads a line without its LF or CRLF. It returns io.EOF only when
+// no line is left.
+func readLine(input *bufio.Reader, columns int) (string, error) {
+	line, err := input.ReadSlice('\n')
 	switch {
 	case err == bufio.ErrBufferFull:
-		return t.failure("data card %d exceeds 80 columns", t.card+1)
+		return "", &lineFault{column: columns + 1, long: true}
 	case err == io.EOF && len(line) == 0:
-		return t.failure("data EOF before card %d", t.card+1)
+		return "", io.EOF
 	case err != nil && err != io.EOF:
-		return &source.Diagnostic{Position: t.at, Kind: source.HostIO, Message: "read data card", Cause: err}
+		return "", err
 	}
-	t.card++
-	card := string(line)
-	if body, terminated := strings.CutSuffix(card, "\n"); terminated {
-		card = strings.TrimSuffix(body, "\r")
+	text := string(line)
+	if body, terminated := strings.CutSuffix(text, "\n"); terminated {
+		text = strings.TrimSuffix(body, "\r")
 	}
-	if len(card) > 80 {
-		return t.failure("data card %d exceeds 80 columns", t.card)
+	if len(text) > columns {
+		return "", &lineFault{column: columns + 1, long: true}
 	}
-	for i := 0; i < len(card); i++ {
-		if card[i] < ' ' || card[i] > '~' {
-			return t.failure("data card %d, column %d: expected printable ASCII", t.card, i+1)
+	for i := 0; i < len(text); i++ {
+		if text[i] < ' ' || text[i] > '~' {
+			return "", &lineFault{column: i + 1}
 		}
 	}
-	t.current = card
-	t.inputReady = true
-	return nil
+	return text, nil
 }
 
 func (t *transfer) inputField(width int) (string, error) {
-	if t.column+width > 72 {
-		return "", t.failure("input FORMAT exceeds 72 data columns")
+	if limit := t.device.Columns(); t.column+width > limit {
+		return "", t.failure("input FORMAT exceeds %d %s columns", limit, t.medium())
 	}
-	if err := t.ensureCard(); err != nil {
+	if err := t.ensureRecord(); err != nil {
 		return "", err
 	}
 	start := min(t.column, len(t.current))
@@ -65,7 +120,11 @@ func (t *transfer) readNumber(field *syntax.Field, target *cell) error {
 	}
 	value, err := inputNumber(field, t.scale, raw)
 	if err != nil {
-		return t.failure("data card %d, column %d: %s (%c%d field %q)", t.card, column, err, field.Kind, field.Width, raw)
+		record := fmt.Sprintf("data card %d", t.card)
+		if t.device == syntax.InputTape {
+			record = fmt.Sprintf("tape %d, record %d", t.unit, t.tape.recordNumber())
+		}
+		return t.failure("%s, column %d: %s (%c%d field %q)", record, column, err, field.Kind, field.Width, raw)
 	}
 	target.store(field.Mode(), value)
 	return nil

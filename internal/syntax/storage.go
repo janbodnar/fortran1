@@ -206,8 +206,8 @@ func (p *Program) checkIOWrites(op *FormattedIO, items []IOItem, active *Loop) e
 		var err error
 		switch v := item.(type) {
 		case *Variable:
-			if op.Read {
-				err = p.checkWrite(active, v, "READ redefines")
+			if op.Device.Reads() {
+				err = p.checkWrite(active, v, op.Device.statement()+" redefines")
 			}
 		case *ImpliedDO:
 			err = p.checkWrite(active, v.Bounds.Index, "DO redefines")
