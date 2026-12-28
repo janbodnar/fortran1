@@ -11,8 +11,8 @@ import (
 
 func TestArrayDeck(t *testing.T) {
 	deck := fixture(t, "arrays.deck")
-	want := fixture(t, "arrays.stdout")
-	if got := runText(t, string(deck)); got != string(want) {
+	want := "  11\n  32\n  31\n"
+	if got := runText(t, string(deck)); got != want {
 		t.Fatalf("stdout = %q, want %q", got, want)
 	}
 }

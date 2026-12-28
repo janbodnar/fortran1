@@ -148,14 +148,15 @@ then publish the repository to GitHub.
 
 ## Linux verification from Batch 4
 
-Batch 1 supplies the source and expected output at the paths below. Batch 4
-runs the interpreter against those fixtures. The CLI test also asserts empty stderr and
-exit status zero.
+Display the SUM-01 printer record as hexadecimal to make the leading spaces
+and terminating LF visible. The [CLI test](cmd/fortran1/deck_test.go) checks
+the expected bytes, empty stderr and exit status zero.
 
 ```sh
 go test -count=1 ./...
 go vet ./...
 go build -o ./fortran1 ./cmd/fortran1
-./fortran1 run testdata/original/sum.deck > sum.actual
-cmp testdata/original/sum.stdout sum.actual
+./fortran1 run testdata/original/sum.deck | od -An -tx1
 ```
+
+The expected bytes are `20 20 20 31 35 0a`.

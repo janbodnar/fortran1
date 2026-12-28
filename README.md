@@ -72,9 +72,10 @@ Credit tutorial transcripts as “FORTRAN I (1957) reimplementation.”
   use columns 1–72.
 - Stdout contains logical printer records up to 120 columns, with their
   original carriage-control byte, field padding, and a terminating LF.
-  Physical paper motion is deferred. Stderr carries diagnostics. Exit status
+  IBM FORTRAN I sent PRINT to a line printer. Physical paper motion is deferred.
+  The project keeps expected printer records in the Go tests. Stderr carries diagnostics. Exit status
   is 0 for normal STOP, 1 for source, execution or I/O errors, and 2 for usage
-  errors. A runtime error preserves records already emitted.
+  errors. A runtime error preserves records already emitted. [IBM’s description of PRINT](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=33)
 - Fixed-point arithmetic uses a signed magnitude of up to 32767 and reduces
   intermediate magnitudes modulo 32768. Floating-point arithmetic uses
   normalized 27-bit fractions with exponents −128 through +127 and nearest-even
@@ -93,6 +94,7 @@ questions about the surviving addenda and original 704 behavior.
 [Conformance register](CONFORMANCE.md#statement-inventory)
 
 - [Implementation specification](fortran1-spec.md)
+- [20 runnable FORTRAN I examples](docs/examples.md)
 - [Work batches](batches.md)
 - [Acceptance checks](docs/requirements.md)
 - [Deck inventory and historical provenance](testdata/examples.md)

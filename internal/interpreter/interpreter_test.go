@@ -22,13 +22,15 @@ func TestSummationPartialSums(t *testing.T) {
 }
 
 func TestOriginalDecks(t *testing.T) {
-	for _, name := range []string{"sum", "negative-sum"} {
-		t.Run(name, func(t *testing.T) {
-			deck := fixture(t, name+".deck")
-			want := fixture(t, name+".stdout")
+	for _, deck := range []struct{ name, want string }{
+		{"sum", "   15\n"},
+		{"negative-sum", "   -18\n"},
+	} {
+		t.Run(deck.name, func(t *testing.T) {
+			source := string(fixture(t, deck.name+".deck"))
 			for i := 0; i < 2; i++ {
-				if got := runText(t, string(deck)); !bytes.Equal([]byte(got), want) {
-					t.Fatalf("run %d stdout = %q, want %q", i+1, got, want)
+				if got := runText(t, source); got != deck.want {
+					t.Fatalf("run %d stdout = %q, want %q", i+1, got, deck.want)
 				}
 			}
 		})

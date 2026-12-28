@@ -31,16 +31,10 @@ manual, the introductory manual’s statement-function rules and the addenda.
 The evidence register lists the later questions and owning batches.
 
 A Python check verified all seven card fields, derived partial sums
-1, 3, 6, 10 and 15 and compared the width-five record and LF with the
-checked-in fixture. It also checked Markdown file links, 11 sequential
-batches, the test-group cross-references and 18 function entries. Verify the
-fixture bytes directly with the following command.
-
-```sh
-od -An -tx1 testdata/original/sum.stdout
-```
-
-Observed `20 20 20 31 35 0a`. The interpreter observations are in the Batch 4 checks.
+1, 3, 6, 10 and 15 and checked the width-five record and LF. It also checked
+Markdown file links, 11 sequential batches, the test-group cross-references and
+18 function entries. The expected record is `20 20 20 31 35 0a`. See the
+[Batch 4 checks](#batch-4-checks) for the interpreter result.
 
 ## Batch 2 checks
 
@@ -134,15 +128,6 @@ CTRL-01 uses a triangular nest and returns directly to a shared terminal.
 The CLI printed `20 20 32 35 0a` with empty stderr and status 0. SUM-01 and
 NEG-01 still match their checked printer records byte for byte.
 
-```sh
-go test -count=1 ./...
-go vet ./...
-go build -o ./fortran1 ./cmd/fortran1
-./fortran1 run testdata/original/control.deck > control.actual
-cmp testdata/original/control.stdout control.actual
-git diff --check
-```
-
 ## Batch 6 checks
 
 [Syntax tests](../internal/syntax/array_test.go) cover declaration order,
@@ -156,20 +141,7 @@ transfer exits. See D-ARRAY and D-DO for the host checks.
 ARR-01 prints elements (1,1), (2,3) and (1,3) of a 2×3 matrix initialized
 with 10×column + row. It produced `20 20 31 31 0a 20 20 33 32 0a 20 20 33 31 0a`
 with empty stderr and status 0. SUM-01, NEG-01 and CTRL-01 also matched
-their fixtures byte for byte with empty stderr and status 0.
-
-```sh
-go test -count=1 -timeout=30s ./...
-go vet ./...
-go build -o ./fortran1 ./cmd/fortran1
-check_dir=$(mktemp -d)
-for deck in sum negative-sum control arrays; do
-    ./fortran1 run "testdata/original/$deck.deck" > "$check_dir/$deck.stdout" 2> "$check_dir/$deck.stderr" &&
-        cmp "testdata/original/$deck.stdout" "$check_dir/$deck.stdout" &&
-        test ! -s "$check_dir/$deck.stderr" || exit 1
-done
-git diff --check
-```
+their expected printer records byte for byte with empty stderr and status 0.
 
 ## Batch 7 checks
 
@@ -189,22 +161,8 @@ truncation near the fixed endpoints, and runtime failure positions.
 
 FLOAT-01 exercises the three IF branches and printed
 `20 20 20 20 36 0a 20 20 20 2d 33 0a 20 20 20 20 37 0a`.
-All five checked decks matched their stdout fixtures with empty stderr
+All five checked decks matched their expected printer records with empty stderr
 and status 0. The comparison uses the documented host model.
-
-```sh
-go test -count=1 -timeout=30s ./...
-go vet ./...
-go build -o ./fortran1 ./cmd/fortran1
-check_dir=$(mktemp -d)
-trap 'rm -rf "$check_dir"' EXIT
-for deck in sum negative-sum control arrays floating; do
-    ./fortran1 run "testdata/original/$deck.deck" > "$check_dir/$deck.stdout" 2> "$check_dir/$deck.stderr" &&
-        cmp "testdata/original/$deck.stdout" "$check_dir/$deck.stdout" &&
-        test ! -s "$check_dir/$deck.stderr" || exit 1
-done
-git diff --check
-```
 
 ## Batch 8 checks
 
@@ -225,22 +183,6 @@ IO-01 reads two cards and writes three printer records. The
 [CLI deck test](../cmd/fortran1/deck_test.go) verifies exact bytes, empty stderr
 and status 0. The five earlier fixtures also matched their expected stdout.
 
-```sh
-go test -count=1 -timeout=30s ./...
-go vet ./...
-go build -o ./fortran1 ./cmd/fortran1
-check_dir=$(mktemp -d)
-trap 'rm -rf "$check_dir"' EXIT
-for deck in sum negative-sum control arrays floating formatted; do
-    data=/dev/null
-    if [ "$deck" = formatted ]; then data=testdata/original/formatted.data; fi
-    ./fortran1 run "testdata/original/$deck.deck" < "$data" > "$check_dir/$deck.stdout" 2> "$check_dir/$deck.stderr" &&
-        cmp "testdata/original/$deck.stdout" "$check_dir/$deck.stdout" &&
-        test ! -s "$check_dir/$deck.stderr" || exit 1
-done
-git diff --check
-```
-
 ## Batch 9 checks
 
 The [IBM built-in table scan](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=15)
@@ -260,18 +202,6 @@ The [CLI deck test](../cmd/fortran1/deck_test.go) compares FUNC-01A against an
 independent decimal substitution result. The width-twelve record contains
 four spaces, `108.2714`, and LF. The CLI exited 0 with empty stderr. All
 six earlier CLI fixtures also matched their expected stdout.
-
-```sh
-go test -count=1 -timeout=30s ./...
-go vet ./...
-go build -o ./fortran1 ./cmd/fortran1
-check_dir=$(mktemp -d)
-trap 'rm -rf "$check_dir"' EXIT
-./fortran1 run testdata/adapted/gxxf.deck > "$check_dir/gxxf.stdout" 2> "$check_dir/gxxf.stderr" &&
-    cmp testdata/adapted/gxxf.stdout "$check_dir/gxxf.stdout" &&
-    test ! -s "$check_dir/gxxf.stderr"
-git diff --check
-```
 
 ## Batch 10 checks
 
@@ -301,32 +231,14 @@ sources with GNU Fortran 13.2.0. Their stdout and the visible 704 columns
 matched byte for byte. The modern compiler is needed only for repeating
 that comparison. [ZetCode source and published output](https://zetcode.com/fortran/standards/)
 
-Run the executable against all successful fixtures with these commands.
-
-```sh
-go test -count=1 -timeout=30s ./...
-go vet ./...
-check_dir=$(mktemp -d)
-trap 'rm -rf "$check_dir"' EXIT
-go build -o "$check_dir/fortran1" ./cmd/fortran1
-for source in testdata/original/*.deck testdata/adapted/*.deck; do
-    stem=${source%.deck}
-    data=/dev/null
-    if [ -f "$stem.data" ]; then data=$stem.data; fi
-    "$check_dir/fortran1" run "$source" < "$data" > "$check_dir/actual" 2> "$check_dir/stderr" &&
-        cmp "$stem.stdout" "$check_dir/actual" &&
-        test ! -s "$check_dir/stderr" || exit 1
-done
-git diff --check
-```
+Run the [release checks](#batch-11-checks) to verify all ten decks.
 
 ## Batch 11 checks
 
 Run these commands from the repository root in a fresh checkout. The Go
-tests exercise the CLI entry point and the underlying interpreter. The
-loop runs a newly built executable against every runnable deck and checks
-successful exit, exact stdout and empty stderr. The temporary directory
-holds the executable and captured output.
+tests check the exact printer records, stderr and exit status for all ten
+runnable decks. The loop checks that each deck also runs successfully with
+the built executable and produces no diagnostics.
 
 ```sh
 (
@@ -340,8 +252,7 @@ holds the executable and captured output.
         stem=${source%.deck}
         data=/dev/null
         if [ -f "$stem.data" ]; then data=$stem.data; fi
-        "$check_dir/fortran1" run "$source" < "$data" > "$check_dir/stdout" 2> "$check_dir/stderr"
-        cmp "$stem.stdout" "$check_dir/stdout"
+        "$check_dir/fortran1" run "$source" < "$data" > /dev/null 2> "$check_dir/stderr"
         test ! -s "$check_dir/stderr"
     done
 )
@@ -349,7 +260,7 @@ holds the executable and captured output.
 
 The [README examples](../README.md#build-and-run) show exact logical stdout
 for SUM-01, IO-01 and ZET-01, including the first carriage-control byte and
-all padding. Their expected records are kept in the [deck inventory](../testdata/examples.md).
+all padding. The expected records are written in the [CLI acceptance tests](../cmd/fortran1/deck_test.go).
 The [Batch 10 checks](#batch-10-checks) record the comparison with the
 published FORTRAN 66 and Fortran 2018 examples.
 
@@ -370,10 +281,10 @@ for the decks and records outside the successful comparisons.
 
 T-RELEASE passed on Linux amd64 with Go 1.27.0 in a fresh local checkout
 with the Batch 11 patch applied. The built executable matched all ten
-stdout fixtures byte for byte and reproduced the three README transcripts.
+expected printer records byte for byte and reproduced the three README transcripts.
 Unit tests, vet and `go test -race -count=1 -timeout=40s ./...` passed.
 The release commands also passed in a fresh checkout with Go 1.22.12,
-including the unit tests, vet and all ten stdout fixture comparisons.
+including the unit tests, vet and all ten printer-record comparisons.
 Local documentation links and the coverage table’s named tests resolved.
 The compiled executable returned the expected diagnostics, exit codes and
 stdout for missing labels, bad subscripts, data EOF and incorrect CLI usage.

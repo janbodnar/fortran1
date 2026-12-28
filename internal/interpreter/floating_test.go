@@ -10,8 +10,8 @@ import (
 
 func TestFloatingDeck(t *testing.T) {
 	deck := fixture(t, "floating.deck")
-	want := fixture(t, "floating.stdout")
-	if got := runText(t, string(deck)); got != string(want) {
+	want := "    6\n   -3\n    7\n"
+	if got := runText(t, string(deck)); got != want {
 		t.Fatalf("stdout = %q, want %q", got, want)
 	}
 }

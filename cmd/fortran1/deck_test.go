@@ -10,23 +10,32 @@ import (
 	"testing/iotest"
 )
 
-const testdata = "../../testdata/"
+const (
+	testdata      = "../../testdata/"
+	largestRecord = "1THE LARGEST OF THESE  15 NUMBERS IS   -0.50\n"
+)
 
 func TestDeckAcceptance(t *testing.T) {
 	decks := []struct {
 		id, path string
 		hasData  bool
+		want     string
 	}{
-		{"SUM-01", "original/sum", false},
-		{"NEG-01", "original/negative-sum", false},
-		{"CTRL-01", "original/control", false},
-		{"ARR-01", "original/arrays", false},
-		{"FLOAT-01", "original/floating", false},
-		{"IO-01", "original/formatted", true},
-		{"FUNC-01A", "adapted/gxxf", false},
-		{"MAX-01A", "adapted/largest", true},
-		{"SYM-01A", "adapted/symmetric", true},
-		{"ZET-01", "original/standards", false},
+		{"SUM-01", "original/sum", false, "   15\n"},
+		{"NEG-01", "original/negative-sum", false, "   -18\n"},
+		{"CTRL-01", "original/control", false, "  25\n"},
+		{"ARR-01", "original/arrays", false, "  11\n  32\n  31\n"},
+		{"FLOAT-01", "original/floating", false, "    6\n   -3\n    7\n"},
+		{"IO-01", "original/formatted", true, "  22 12 21 11\n  11 21 12 22\n X=  1.75 Y=-0.250E 01 END\n"},
+		{"FUNC-01A", "adapted/gxxf", false, "    108.2714\n"},
+		{"MAX-01A", "adapted/largest", true, largestRecord},
+		{"SYM-01A", "adapted/symmetric", true, "   1  2   7.00\n   2  1   7.00\n   2  3  -4.00\n   3  2  -4.00\n"},
+		{"ZET-01", "original/standards", false, "     1       1       1\n" +
+			"     2       4       8\n" +
+			"     3       9      27\n" +
+			"     4      16      64\n" +
+			"     5      25     125\n" +
+			" SUM    55\n"},
 	}
 	for _, deck := range decks {
 		t.Run(deck.id, func(t *testing.T) {
@@ -34,11 +43,10 @@ func TestDeckAcceptance(t *testing.T) {
 			if deck.hasData {
 				data = readDeckFixture(t, deck.path+".data")
 			}
-			want := readDeckFixture(t, deck.path+".stdout")
 			var stdout bytes.Buffer
 			checkDeck(t, deck.path+".deck", bytes.NewReader(data), &stdout, "")
-			if !bytes.Equal(stdout.Bytes(), want) {
-				t.Fatalf("stdout = %q, want %q", stdout.Bytes(), want)
+			if got := stdout.String(); got != deck.want {
+				t.Fatalf("stdout = %q, want %q", got, deck.want)
 			}
 		})
 	}
@@ -69,17 +77,16 @@ func TestDeckRepeatedRuns(t *testing.T) {
 	// same deck in the same CLI process.
 	const path = "adapted/largest.deck"
 	data := string(readDeckFixture(t, "adapted/largest.data"))
-	want := string(readDeckFixture(t, "adapted/largest.stdout"))
 	lastCard := strings.LastIndex(strings.TrimSuffix(data, "\n"), "\n") + 1
 	truncated := data[:lastCard]
 	runs := []struct {
 		data, stdout, diagnostic string
 	}{
-		{data, want, ""},
+		{data, largestRecord, ""},
 		{truncated, "", ":4:7: runtime failure: data EOF before card 3"},
 		{"X15\n", "", `:4:7: runtime failure: data card 1, column 1: invalid decimal integer (I3 field "X15")`},
 		{"  2\n  1250   125\n", "1THE LARGEST OF THESE   2 NUMBERS IS   12.50\n", ""},
-		{data, want, ""},
+		{data, largestRecord, ""},
 	}
 	for i, test := range runs {
 		var stdout bytes.Buffer

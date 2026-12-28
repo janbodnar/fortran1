@@ -10,8 +10,8 @@ import (
 
 func TestControlDeck(t *testing.T) {
 	deck := fixture(t, "control.deck")
-	want := fixture(t, "control.stdout")
-	if got := runText(t, string(deck)); got != string(want) {
+	want := "  25\n"
+	if got := runText(t, string(deck)); got != want {
 		t.Fatalf("stdout = %q, want %q", got, want)
 	}
 }
