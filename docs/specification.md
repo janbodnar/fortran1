@@ -1,10 +1,11 @@
 # FORTRAN I (1957) interpreter specification
 
-The interpreter runs a subset of the IBM 704 FORTRAN source language released  
-in April 1957. It runs on Linux and supports historical examples for ZetCode’s  
-Fortran series. Credit transcripts as “FORTRAN I (1957) reimplementation.”  
-Compiler optimization, machine instruction simulation, and physical devices  
-are out of scope.  
+The interpreter runs the IBM 704 FORTRAN source language released in April  
+1957, with all 32 statement types of the manual’s Appendix B. Six functions of  
+the tape library are missing. It runs on Linux and supports ZetCode’s FORTRAN I  
+series. Credit transcripts as “FORTRAN I (1957) reimplementation.”  
+Compiler optimization, machine instruction simulation, and device timing are  
+out of scope. Console, punch, tapes and drums are modeled at source level.  
 
 [Historical evidence](conformance.md) ·  
 [Compatibility decisions](compatibility.md) · [Verification](verification.md)  
@@ -19,7 +20,7 @@ compiler version is known. Evidence of April availability comes from dated
 sources around the original release.  
 
 The [conformance register](conformance.md) records the historical sources,  
-implemented and deferred statements, and open questions about revisions and  
+implemented statements, missing library functions, and open questions about revisions and  
 behavior. The [deck inventory](deck-inventory.md) records original  
 transcriptions, their adaptations, and the basis for expected results.  
 
@@ -475,5 +476,5 @@ unavailable tape functions by name.
 Release verification covers successful and failing decks, stream failures, and  
 repeated runs. Expected records come from independent calculations or  
 surviving historical evidence. The release documentation records the supported  
-subset, host limits, numerical conventions and evidence gaps.  
+language, host limits, numerical conventions and evidence gaps.  
 [Verification commands](verification.md#run-the-checks)  

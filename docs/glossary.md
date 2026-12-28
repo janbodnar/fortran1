@@ -94,6 +94,27 @@ characters. `WRITE TAPE` writes one and `READ TAPE` reads it, both without a
 `FORMAT`.  
 [IBM reference manual, WRITE TAPE](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=35)  
 
+**Executable statement.** A statement that is a step of the program.  
+`DIMENSION`, `EQUIVALENCE`, `FORMAT` and `FREQUENCY` are non-executable. They  
+only describe something, and a branch cannot use their labels.  
+[IBM reference manual, sequencing](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=25)  
+
+**Computed and assigned GO TO.** `GO TO (10,20,30),I` selects a label by its  
+position in the list. `ASSIGN 20 TO N` stores a label, and `GO TO N,(10,20)`  
+goes to the label stored last. A stored label is not a number.  
+[IBM reference manual, control statements][ibm-control]  
+
+**Tape unit and end-of-file mark.** A program used up to ten magnetic tapes,  
+numbered from 1. A tape is a sequence of records and end-of-file marks. `END  
+FILE` writes a mark, `REWIND` goes to the start, and `BACKSPACE` goes back one  
+record. The interpreter keeps the tapes in memory for one run.  
+[IBM reference manual, END FILE](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=36)  
+
+**Word.** One storage location of the 704, with 36 bits. It holds one  
+fixed-point or floating-point number. A word does not show which of the two  
+modes it has.  
+[IBM 704 Manual of Operation](https://www.ibiblio.org/apollo/Documents/IBM704ElectronicDataProcessingMachineManualOfOperation.pdf#page=8)  
+
 **Labeled DO and CONTINUE.** In `DO 10 I=1,5`, the loop includes the statement  
 labeled 10. A labeled `CONTINUE` supplies an endpoint that does no arithmetic  
 or data transfer. [IBM reference manual, DO and CONTINUE][ibm-do]  
@@ -124,7 +145,7 @@ implementation of that routine.
 - `testdata/negative/` contains decks that exercise error reporting.  
 
 See the [deck inventory](deck-inventory.md) for the sources and adaptations,  
-or run the [20 examples](examples.md).  
+or run the [27 examples](examples.md).  
 
 [ibm-cards]: https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=9
 [ibm-operator]: https://softwarepreservation.computerhistory.org/FORTRAN/manual/Prelim_Oper_Man-1957_04_07.pdf#page=2

@@ -1,4 +1,4 @@
-# 20 runnable FORTRAN I examples
+# 27 runnable FORTRAN I examples
 
 Each example is a complete fixed-column source deck for the  
 [FORTRAN I interpreter](../README.md). See the [glossary](glossary.md) for  
@@ -16,8 +16,9 @@ Run the deck from the repository root.
 ./fortran1 run example.deck
 ```
 
-Examples 17 and 18 supply data on stdin. The output blocks show exact stdout,  
-including a leading blank for printer carriage control. In a FORMAT, `1H `  
+Examples 17 and 18 supply data on stdin, and example 25 punches cards. The  
+output blocks show exact stdout, including a leading blank for printer  
+carriage control. In a FORMAT, `1H `  
 supplies that blank and `I4` right-aligns an integer in four columns. Variable  
 names beginning with I through N are fixed point. Other initial letters give  
 floating-point variables.  
@@ -403,4 +404,154 @@ different pairs of floating-point dimensions.
 
 ```text
     6.00  10.00
+```
+
+## 21. Choose a label by number
+
+A computed GO TO selects a label by its position in the list.  
+
+```fortran
+      DO 40 I=1,3
+      GO TO (10,20,10),I
+   10 PRINT 50,I
+      GO TO 40
+   20 PRINT 60,I
+   40 CONTINUE
+      STOP
+   50 FORMAT (4H ODD,I3)
+   60 FORMAT (5H EVEN,I3)
+```
+
+```text
+ ODD  1
+ EVEN  2
+ ODD  3
+```
+
+## 22. Print a heading once
+
+Testing a sense light turns it off, so only the first pass prints the heading.  
+
+```fortran
+      SENSE LIGHT 1
+      DO 20 I=1,3
+      IF (SENSE LIGHT 1) 10,20
+   10 PRINT 30
+   20 PRINT 40,I
+      STOP
+   30 FORMAT (7H NUMBER)
+   40 FORMAT (1H ,I6)
+```
+
+```text
+ NUMBER
+      1
+      2
+      3
+```
+
+## 23. Test for a division by zero
+
+Without `IF DIVIDE CHECK` this division would stop the run. The variable `Q`  
+stays undefined, so the program does not print it.  
+
+```fortran
+      A = 12.
+      B = 0.
+      Q = A/B
+      IF DIVIDE CHECK 10,20
+   10 PRINT 30
+      STOP
+   20 PRINT 40,Q
+      STOP
+   30 FORMAT (12H NO QUOTIENT)
+   40 FORMAT (1H ,F6.2)
+```
+
+```text
+ NO QUOTIENT
+```
+
+## 24. Give an array element a second name
+
+`EQUIVALENCE` puts `LAST` in the cell of the third element.  
+
+```fortran
+      DIMENSION K(3)
+      EQUIVALENCE (K(3),LAST)
+      DO 10 I=1,3
+   10 K(I) = 5*I
+      PRINT 20,LAST
+   20 FORMAT (1H ,I4)
+      STOP
+```
+
+```text
+   15
+```
+
+## 25. Punch cards
+
+`PUNCH` writes to the file named by `--punch`. The first column is not carriage  
+control.  
+
+```fortran
+      DO 10 I=1,3
+      ISQ = I*I
+   10 PUNCH 20,I,ISQ
+   20 FORMAT (2I3)
+      STOP
+```
+
+```sh
+./fortran1 run --punch cards.data example.deck
+cat cards.data
+```
+
+```text
+  1  1
+  2  4
+  3  9
+```
+
+## 26. Read a tape backward
+
+`BACKSPACE` goes back over one record, and `READ TAPE` moves forward over it. The  
+second `BACKSPACE` in the loop returns to the front of the record just read.  
+
+```fortran
+      DO 10 I=1,3
+   10 WRITE TAPE 3,I
+      DO 20 I=1,3
+      BACKSPACE 3
+      READ TAPE 3,J
+      BACKSPACE 3
+   20 PRINT 30,J
+   30 FORMAT (1H ,I3)
+      STOP
+```
+
+```text
+   3
+   2
+   1
+```
+
+## 27. Look up a word on a drum
+
+A drum gives any word by its location, without reading the words before it.  
+
+```fortran
+      DIMENSION K(5)
+      DO 10 I=1,5
+   10 K(I) = I*I
+      WRITE DRUM 1,200,K
+      READ DRUM 1,203,J
+      PRINT 20,J
+   20 FORMAT (1H ,I3)
+      STOP
+```
+
+```text
+  16
 ```

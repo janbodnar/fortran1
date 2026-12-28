@@ -46,3 +46,11 @@ func TestIOBindingFailures(t *testing.T) {
 		})
 	}
 }
+
+func TestUnknownFormatDescriptor(t *testing.T) {
+	_, err := Parse(read(t, "   10 FORMAT(1X,I2)\n      STOP"))
+	diag, ok := err.(*source.Diagnostic)
+	if !ok || diag.Kind != source.Unsupported || diag.Message != "FORMAT descriptor X is not part of FORTRAN I" {
+		t.Fatalf("got %v, want an unsupported FORMAT descriptor", err)
+	}
+}

@@ -20,7 +20,7 @@ links back to the transcribed source.
 | WORD-01 | Original | [Test deck](../testdata/original/words.deck), WRITE TAPE, READ TAPE with a short list, WRITE DRUM and READ DRUM | Tape gives the first two of 1, 2 and 3. The array starts at drum location 100, so location 102 holds its third element, 3. | T-DECK passed with empty stderr and status 0 |
 | MAX-01 | Historical deck | IBM programmer’s reference manual, October 1956. [Source listing](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=48) · [Card transcription](../testdata/historical/largest.deck) | Find and print the largest of the N input values using the [documented print-wheel layout](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=49) | Runs unchanged with the MAX-01A data cards. The record matches MAX-01A and stderr holds `STOP 77777`. T-DECK passed |
 | MAX-01A | Adaptation | [Runnable deck](../testdata/adapted/largest.deck) and [project-supplied data cards](../testdata/adapted/largest.data) exercise a READ-defined bound, reversion and mixed I, F and Hollerith fields | Largest of 15 values is −0.50. | T-DECK passed |
-| SYM-01 | Historical fragment | IBM programmer’s reference manual, October 1956. [Source listing](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=50) · [Card transcription](../testdata/historical/symmetric.fragment) | Writes an ordered triple for each symmetric off-diagonal entry | Original rejected at MORE PROGRAM. The fragment uses binary tape and a placeholder for the enclosing program. See SYM-01A |
+| SYM-01 | Historical fragment | IBM programmer’s reference manual, October 1956. [Source listing](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=50) · [Card transcription](../testdata/historical/symmetric.fragment) | Writes an ordered triple for each symmetric off-diagonal entry | Original rejected at MORE PROGRAM. The fragment has a placeholder for the enclosing program. See SYM-01A and SYM-01B |
 | SYM-01A | Adaptation | [Runnable deck](../testdata/adapted/symmetric.deck) and [project-supplied matrix cards](../testdata/adapted/symmetric.data). Shared DO terminal, arithmetic IF, exit and return by direct GO TO | Prints four triples in the published loop order. | T-DECK passed |
 | SYM-01B | Adaptation | [Runnable deck](../testdata/adapted/symmetric-tape.deck) and [matrix cards](../testdata/adapted/symmetric-tape.data), the cards of SYM-01A. Keeps the REWIND, WRITE TAPE and END FILE of SYM-01, adds a last record with row 0, and reads the tape back | The tape returns the four triples of SYM-01A. | T-DECK passed |
 | FUNC-01 | Historical fragment | [GXXF in IBM’s April 1957 introductory manual](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Intro-Section_II.pdf#page=14). [Transcribed formulas](../testdata/historical/gxxf.fragment) | Defines G(X) and applies it to ALPHA times BETA | Fragment adapted as FUNC-01A |
@@ -128,8 +128,8 @@ dialects.
 
 ## Excluded historical material
 
-SYM-01 requires binary tape  
-operations and completion of the enclosing program. FUNC-01 supplies only the  
+SYM-01 contains the placeholder MORE  
+PROGRAM and needs an enclosing program. FUNC-01 supplies only the  
 two formulas. The runnable adaptations have distinct IDs and supply the needed  
 host I/O, data or enclosing statements as described above.  
 

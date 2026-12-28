@@ -46,8 +46,8 @@ numbers below are one-based and include cover sheets.
 
 ## Evidence limits
 
-The release claim covers the tested source-language subset and the Linux  
-conventions in [compatibility decisions](compatibility.md). Its executable  
+The release claim covers the 32 statement types of M Appendix B, statement  
+functions, the 18 built-ins and SQRTF, under the Linux conventions in [compatibility decisions](compatibility.md). Its executable  
 checks use independently derived expected records and the surviving listings  
 and format descriptions.  
 [Acceptance and coverage audit](verification.md#run-the-checks)  
@@ -57,9 +57,11 @@ and format descriptions.
   revision shipped and the correction’s distribution date are unverified.  
 - The arithmetic model specifies evaluation order, rounding and failures at  
   source level. The overflow and divide check triggers follow source-level  
-  results under D-TRIGGER. Instruction execution, compiler optimization and  
-  peripheral effects are outside the interpreter’s scope. Bit-level behavior against an April compiler and the CL  
-  SQR3 tape routine remains unverified.  
+  results under D-TRIGGER. The console, the punch, the tapes and the drums are  
+  modeled by their effect on a program, as D-SENSE, D-PAUSE, D-PUNCH, D-TAPE and  
+  D-DRUM describe. Instruction execution, compiler optimization, device timing  
+  and hardware faults are outside the interpreter’s scope. Bit-level behavior  
+  against an April compiler and the CL SQR3 tape routine remains unverified.  
 - The available listings document the example algorithms and print layout.  
   Exact April compiler printer equivalence remains unverified. The  
   [deck inventory](deck-inventory.md) identifies project-supplied data, source  
@@ -67,9 +69,8 @@ and format descriptions.
 
 ## Statement inventory
 
-The forms below cover the 32 entries in M Appendix B (PDF 52) and the function  
-definition in A II. Bare and numbered STOP are listed separately to show  
-scope.  
+The table covers all 32 entries in M Appendix B (PDF 52) and the function  
+definition in A II. None is deferred.  
 
 | Statements | Disposition |
 | --- | --- |

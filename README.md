@@ -1,7 +1,10 @@
 # FORTRAN I (1957) reimplementation
 
-A Go interpreter for a tested subset of IBM 704 FORTRAN 4-1-4-1, the April  
-1957 release. It runs historical examples for ZetCode’s Fortran series.  
+A Go interpreter for IBM 704 FORTRAN 4-1-4-1, the April 1957 release. It runs  
+all 32 statement types of IBM’s manual, statement functions and the 18  
+built-in functions. Of the seven functions on the system tape, it has only  
+SQRTF. It runs the examples of ZetCode’s  
+[FORTRAN I tutorials](https://zetcode.com/fortran1/).  
 [IBM’s programmer’s reference manual](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf)  
 ·  
 [April 1957 operator’s manual](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Prelim_Oper_Man-1957_04_07.pdf#page=1)  
@@ -93,9 +96,46 @@ one run.
     1.0   2.0   3.0
 ```
 
+## Options
+
+The command is `fortran1 run [options] <deck>`. Data cards come from stdin,  
+printer records go to stdout, and diagnostics and console messages to stderr.  
+
+| Option | Effect |
+| --- | --- |
+| `--switch 1,3` | Puts the listed sense switches down. All others are up |
+| `--punch FILE` | Receives the punched cards. A deck with PUNCH needs it |
+| `--load-tape N=FILE` | Fills tape unit N with the lines of a text file before the run |
+| `--save-tape N=FILE` | Writes the decimal records of tape unit N to a text file after a normal STOP |
+
+The exit status is 0 after STOP, 1 after an error in the deck or its data, and  
+2 after a usage error.  
+
+## Statements
+
+The table lists the 32 statement types of Appendix B in  
+[IBM’s manual](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=52).  
+
+| Purpose | Statements |
+| --- | --- |
+| Calculation | arithmetic formula, such as `X = 2.*Y + 1.` |
+| Transfers | GO TO, computed GO TO, assigned GO TO, ASSIGN, arithmetic IF |
+| Loops | DO, CONTINUE |
+| Console | STOP, PAUSE, SENSE LIGHT, IF (SENSE LIGHT), IF (SENSE SWITCH) |
+| Arithmetic checks | IF ACCUMULATOR OVERFLOW, IF QUOTIENT OVERFLOW, IF DIVIDE CHECK |
+| Formatted transfers | READ, PRINT, PUNCH, READ INPUT TAPE, WRITE OUTPUT TAPE, FORMAT |
+| Word transfers | READ TAPE, WRITE TAPE, READ DRUM, WRITE DRUM |
+| Tape control | END FILE, REWIND, BACKSPACE |
+| Specifications | DIMENSION, EQUIVALENCE, FREQUENCY |
+
+FREQUENCY is checked and then ignored, since there is no optimizing compiler.  
+The tape library functions SINF, COSF, EXPF, ATANF, LOGF and TANHF are not  
+available. The interpreter does not imitate the timing of the 704 or the  
+machine code of IBM’s compiler.  
+
 ## Documentation
 
-- [20 runnable FORTRAN I examples](docs/examples.md)  
+- [27 runnable FORTRAN I examples](docs/examples.md)  
 - [Historical FORTRAN I glossary](docs/glossary.md)  
 - [Language and interpreter specification](docs/specification.md)  
 - [Historical evidence and supported statements](docs/conformance.md)  

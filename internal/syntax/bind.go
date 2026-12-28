@@ -312,5 +312,5 @@ func invalid(at source.Position, format string, args ...any) error {
 }
 
 func unavailable(at source.Position, feature string) error {
-	return &source.Diagnostic{Position: at, Kind: source.Unsupported, Message: feature + " outside the initial subset"}
+	return &source.Diagnostic{Position: at, Kind: source.Unsupported, Message: feature + " is not part of FORTRAN I"}
 }

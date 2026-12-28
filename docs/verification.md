@@ -323,8 +323,8 @@ Run the FORTRAN I companion to ZetCode’s standards comparison.
 | Eighteen built-ins, statement functions, and SQRTF | M PDF 14–15, A II–III, P2 PDF 14–15, L PDF 2, D-FUNC and D-LIB | T-FUNC `TestFunctionBindingFailures`, `TestInstalledFunctionResults`, `TestStatementFunctionScope`, and `TestFunctionRuntimeFailures` |
 | CLI exit status and streams, record preservation on failure, and fresh state per run | D-CLI, D-PRINT and D-HALT | T-DECK `TestDeckAcceptance`, `TestRejectedDecks`, `TestDeckRepeatedRuns`, and `TestDeckStreamFailures`. `TestCLIErrors` in [CLI error tests](../cmd/fortran1/main_test.go) |
 
-See the [statement inventory](conformance.md#statement-inventory) for deferred  
-features, [evidence limits](conformance.md#evidence-limits) for remaining  
+See the [statement inventory](conformance.md#statement-inventory) for the  
+statements and missing library functions, [evidence limits](conformance.md#evidence-limits) for remaining  
 historical uncertainties, and  
 [excluded historical material](deck-inventory.md#excluded-historical-material)  
 for the decks and records outside the successful comparisons.  
