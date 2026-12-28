@@ -10,6 +10,7 @@ import (
 type cell struct {
 	value   float64
 	defined bool
+	label   bool // value is a statement label from ASSIGN, not a number
 	version uint64
 }
 
@@ -23,6 +24,10 @@ func (c *cell) store(value float64, defined bool) {
 	*c = cell{value: value, defined: defined, version: c.version + 1}
 }
 
+func (c *cell) assign(label int) {
+	*c = cell{value: float64(label), label: true, version: c.version + 1}
+}
+
 func (s storage) load(variable *syntax.Variable) (float64, error) {
 	if variable.Dummy {
 		return s.arguments[variable.Slot], nil
@@ -32,19 +37,26 @@ func (s storage) load(variable *syntax.Variable) (float64, error) {
 		return 0, err
 	}
 	if !cell.defined {
-		return 0, undefined(variable)
+		return 0, undefined(variable, cell)
 	}
 	return cell.value, nil
 }
 
-func undefined(variable *syntax.Variable) error {
+func undefined(variable *syntax.Variable, cell *cell) error {
+	if cell.label {
+		return variableFailure(variable, "variable %s holds statement label %d", variable.Name, int(cell.value))
+	}
 	kind := "variable"
 	if variable.Array != nil {
 		kind = "array element"
 	}
+	return variableFailure(variable, "undefined %s %s", kind, variable.Name)
+}
+
+func variableFailure(variable *syntax.Variable, format string, args ...any) error {
 	return &source.Diagnostic{
 		Position: variable.Position,
 		Kind:     source.RuntimeFailure,
-		Message:  fmt.Sprintf("undefined %s %s", kind, variable.Name),
+		Message:  fmt.Sprintf(format, args...),
 	}
 }

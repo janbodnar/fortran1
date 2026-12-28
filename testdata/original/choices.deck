@@ -1,0 +1,15 @@
+      DO 50 I = 1,3
+      GO TO (10,20,30),I
+   10 ASSIGN 41 TO N
+      GO TO 40
+   20 ASSIGN 42 TO N
+      GO TO 40
+   30 ASSIGN 41 TO N
+   40 GO TO N,(41,42)
+   41 PRINT 90,I
+      GO TO 50
+   42 PRINT 91,I
+   50 CONTINUE
+      STOP
+   90 FORMAT(4H ODD,I3)
+   91 FORMAT(5H EVEN,I3)

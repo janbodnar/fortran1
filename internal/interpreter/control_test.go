@@ -129,11 +129,103 @@ func TestDOParametersAndTerminals(t *testing.T) {
 	}
 }
 
+func TestSwitches(t *testing.T) {
+	cases := []struct{ name, deck, want string }{
+		{"computed first, middle and last", `      DO 40 I=1,3
+      GO TO (10,20,30),I
+   10 PRINT 91
+      GO TO 40
+   20 PRINT 92
+      GO TO 40
+   30 PRINT 93
+   40 CONTINUE
+      STOP
+   91 FORMAT(2H A)
+   92 FORMAT(2H B)
+   93 FORMAT(2H C)
+`, " A\n B\n C\n"},
+		{"computed terminal suppresses DO sequencing", `      DO 10 I=2,4
+   10 GO TO (20,20),I
+   20 PRINT 90,I
+      STOP
+   90 FORMAT(I2)
+`, " 2\n"},
+		{"assigned variable becomes ordinary again", `      ASSIGN 10 TO N
+      GO TO N,(10)
+   10 N=7
+      PRINT 90,N
+      STOP
+   90 FORMAT(I2)
+`, " 7\n"},
+		{"assigned return into a DO nest", `      K=0
+      DO 20 I=1,2
+      ASSIGN 20 TO N
+      GO TO 30
+   20 CONTINUE
+      PRINT 90,K
+      STOP
+   30 K=K+I
+      GO TO N,(20)
+   90 FORMAT(I2)
+`, " 3\n"},
+		{"final statement is an assigned GO TO", `      ASSIGN 10 TO N
+      GO TO 20
+   10 STOP
+   20 GO TO N,(10)
+`, ""},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := runText(t, tt.deck); got != tt.want {
+				t.Fatalf("stdout = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestNumberedStop(t *testing.T) {
+	for _, tt := range []struct{ stop, want string }{
+		{"STOP", ""}, {"STOP 0", "STOP 00000\n"}, {"STOP 17", "STOP 00017\n"}, {"STOP 77777", "STOP 77777\n"},
+	} {
+		var printer, console strings.Builder
+		err := RunConfig("deck", strings.NewReader("      "+tt.stop), Config{Printer: &printer, Console: &console})
+		if err != nil || printer.Len() != 0 || console.String() != tt.want {
+			t.Errorf("%s: console = %q, printer = %q, error = %v", tt.stop, console.String(), printer.String(), err)
+		}
+	}
+	err := RunConfig("deck", strings.NewReader("      STOP 1"), Config{Console: failingWriter{}})
+	var diag *source.Diagnostic
+	if !errors.As(err, &diag) || diag.Kind != source.HostIO {
+		t.Fatalf("console failure = %v, want a host I/O diagnostic", err)
+	}
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("console disconnected") }
+
 func TestControlRuntimeFailures(t *testing.T) {
 	cases := []struct {
 		name, deck, message string
 		card, column        int
 	}{
+		{"computed index zero", "      I=0\n      GO TO (10,10),I\n   10 STOP", "computed GO TO variable I is 0, outside 1 through 2", 2, 21},
+		{"computed index past the list", "      I=3\n      GO TO (10,10),I\n   10 STOP", "is 3, outside 1 through 2", 2, 21},
+		{"computed index undefined", "      GO TO (10,10),I\n   10 STOP", "undefined variable I", 1, 21},
+		{"computed index holds a label", "      ASSIGN 10 TO I\n      GO TO (10),I\n   10 STOP", "variable I holds statement label 10", 2, 18},
+		{"assigned variable undefined", "      GO TO N,(10)\n   10 STOP", "GO TO variable N has no assigned label", 1, 13},
+		{"assigned variable holds a number", "      N=10\n      GO TO N,(10)\n   10 STOP", "GO TO variable N has no assigned label", 2, 13},
+		{"assigned label not listed", "      ASSIGN 20 TO N\n      GO TO N,(10)\n   10 STOP\n   20 STOP", "label 20 assigned to N is not in the GO TO list", 2, 13},
+		{"label in arithmetic", "      ASSIGN 10 TO N\n      I=N+1\n   10 STOP", "variable N holds statement label 10", 2, 9},
+		{"label in PRINT", "      ASSIGN 10 TO N\n      PRINT 90,N\n   10 STOP\n   90 FORMAT(I3)", "variable N holds statement label 10", 2, 16},
+		{"ASSIGN redefines a bound before return", `      K=2
+      DO 20 I=1,K
+      GO TO 30
+   20 CONTINUE
+      STOP
+   30 ASSIGN 20 TO K
+      GO TO 20
+`, "DO control variable K redefined", 7, 13},
 		{"undefined start", "      DO 10 I=J,3\n   10 CONTINUE\n      STOP", "undefined variable J", 1, 15},
 		{"negative start", "      J=-1\n      DO 10 I=J,3\n   10 CONTINUE\n      STOP", "DO start must be positive", 2, 15},
 		{"descending variable limit", "      J=1\n      DO 10 I=2,J\n   10 CONTINUE\n      STOP", "DO limit must", 2, 17},

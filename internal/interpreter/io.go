@@ -105,7 +105,7 @@ func (t *transfer) number(field *syntax.Field, v *syntax.Variable, cell *cell) e
 		return t.readNumber(field, cell)
 	}
 	if !cell.defined {
-		return undefined(v)
+		return undefined(v, cell)
 	}
 	value, err := printNumber(field, t.scale, cell.value)
 	if err != nil {

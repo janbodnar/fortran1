@@ -46,6 +46,10 @@ func (p *parser) parseStatement() (statement, error) {
 			return stmt, p.malformed(0, "FORMAT requires a statement label")
 		}
 		stmt.format, err = p.formatSpec()
+	case p.take("FREQUENCY"):
+		stmt.frequencies, err = p.frequency()
+	case p.take("ASSIGN"):
+		stmt.Op, err = p.assign()
 	case p.take("PRINT"):
 		stmt.Op, err = p.formattedIO(false)
 	case strings.HasPrefix(p.Text, "READINPUTTAPE"), strings.HasPrefix(p.Text, "READTAPE"), strings.HasPrefix(p.Text, "READDRUM"):
@@ -63,9 +67,12 @@ func (p *parser) parseStatement() (statement, error) {
 		stmt.Op = Continue{}
 	case p.Text == "STOP":
 		p.next = len(p.Text)
-		stmt.Op = Stop{}
+		stmt.Op = Stop{Position: p.position(0)}
 	case numberedStop(p.Text):
-		return stmt, p.unsupported(len("STOP"), "numbered STOP")
+		p.next = len("STOP")
+		stop := Stop{Position: p.position(0), Numbered: true}
+		stop.Number, err = p.octal("STOP number")
+		stmt.Op = stop
 	default:
 		if name := deferredStatement(p.Text); name != "" {
 			return stmt, p.unsupported(0, name+" statement")
@@ -151,9 +158,9 @@ func numberedStop(text string) bool {
 
 func deferredStatement(text string) string {
 	for _, name := range []string{
-		"IF", "ASSIGN", "READINPUTTAPE", "READTAPE", "READDRUM", "READ",
+		"IF", "READINPUTTAPE", "READTAPE", "READDRUM", "READ",
 		"WRITEOUTPUTTAPE", "WRITETAPE", "WRITEDRUM", "PUNCH", "ENDFILE", "REWIND",
-		"BACKSPACE", "SENSELIGHT", "PAUSE", "EQUIVALENCE", "FREQUENCY",
+		"BACKSPACE", "SENSELIGHT", "PAUSE", "EQUIVALENCE",
 	} {
 		if strings.HasPrefix(text, name) {
 			return name
@@ -225,12 +232,12 @@ func (p *parser) bound() (Expression, error) {
 	return p.unsigned("DO bound")
 }
 
-func (p *parser) goTo() (*GoTo, error) {
+func (p *parser) goTo() (Operation, error) {
 	switch {
-	case p.peek() == '(':
-		return nil, p.unsupported(p.next, "computed GO TO")
+	case p.take("("):
+		return p.computedGoTo()
 	case letter(p.peek()):
-		return nil, p.unsupported(p.next, "assigned GO TO")
+		return p.assignedGoTo()
 	}
 	label, err := p.labelReference()
 	return &GoTo{Target: Branch{Label: label}}, err
@@ -256,6 +263,21 @@ func (p *parser) arithmeticIf() (*ArithmeticIf, error) {
 		stmt.Targets[i] = Branch{Label: label}
 	}
 	return stmt, nil
+}
+
+// octal reads the number that STOP shows in the 15-bit address field.
+func (p *parser) octal(description string) (int, error) {
+	start, value := p.next, 0
+	for ; digit(p.peek()); p.next++ {
+		if p.next-start == 5 {
+			return 0, p.malformed(p.next, description+" exceeds five digits")
+		}
+		if p.peek() > '7' {
+			return 0, p.malformed(p.next, "expected an octal digit in "+description)
+		}
+		value = value*8 + int(p.peek()-'0')
+	}
+	return value, nil
 }
 
 func (p *parser) labelReference() (source.Label, error) {

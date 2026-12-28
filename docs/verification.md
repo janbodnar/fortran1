@@ -7,8 +7,8 @@ and [Linux compatibility decisions](compatibility.md).
 ## Run the checks
 
 Run these commands from the repository root in a fresh checkout. The Go tests  
-check the exact printer records, stderr and exit status for all ten runnable  
-decks. The loop checks that each deck also runs successfully with the built  
+check the exact printer records, stderr and exit status for all eleven original  
+and adapted decks and for IBM’s unchanged MAX-01. The loop checks that each deck also runs successfully with the built  
 executable and produces no diagnostics.  
 
 ```sh
@@ -123,6 +123,12 @@ nest after an outside excursion. A possible return is diagnosed if the actual
 exit was in a different part or a protected variable was redefined while  
 outside the nest.  
 
+The switch tests cover the first and last choices of a computed GO TO, values  
+outside its list, ASSIGN followed by an ordinary assignment, a label read as a  
+number, an assigned label missing from the list, and addendum VI. The FREQUENCY  
+tests cover each accepted statement type, wrong counts and its place in a DO  
+range. The numbered STOP tests check the console text and a failed console.  
+
 CTRL-01 uses a triangular nest and returns directly to a shared terminal. The  
 CLI prints `20 20 32 35 0a` with empty stderr and status 0.  
 
@@ -210,9 +216,10 @@ numerical result after substitution. The available IBM sources describe the
 listings and output layout. The expected records in this repository are  
 derived from those sources and the supplied test inputs.  
 
-[CLI deck tests](../cmd/fortran1/deck_test.go) cover all ten runnable fixtures  
-with exact stdout, empty stderr and exit 0. The suite also checks positioned  
-diagnostics from the two unadapted historical inputs and the two  
+[CLI deck tests](../cmd/fortran1/deck_test.go) cover all eleven original and  
+adapted fixtures with exact stdout, empty stderr and exit 0. IBM’s unchanged  
+MAX-01 also runs, with `STOP 77777` on stderr. The suite checks positioned  
+diagnostics from the unadapted symmetry fragment and the two  
 [negative decks](../testdata/negative). A missing branch label prevents an  
 earlier PRINT from running. A bad subscript during execution preserves the  
 record already printed. Additional tests cover failed data and printer  
@@ -266,7 +273,7 @@ Run the FORTRAN I companion to ZetCode’s standards comparison.
 | --- | --- | --- |
 | Source card fields, continuation limit, lexical blanks, positions, pre-execution label resolution | M PDF 9–12 and 51, D-CARD | T-CARD `TestCardAssembly`, `TestContinuationLimit`, `TestHollerith` and `TestBadCards`. T-PARSE `TestLabelAndRangeFailures`. T-DECK `TestRejectedDecks` |
 | Arithmetic, powers, and both assignment conversions | M PDF 11–12 and 16–18, A IV and XII, H PDF 8, D-FIX and D-FLOAT | T-FIX `TestFixedArithmetic`. T-FLOAT `TestPowerClassesInSource`, `TestDecimalRoundsDirectly`, `TestRangeAndPrimitiveRounding`, and `TestFloatingAssignmentLimits` |
-| Arithmetic IF, direct GO TO, CONTINUE, bare STOP, and DO with variable parameters and shared terminals | M PDF 19–25, A V and VII–VIII, D-DO, D-HALT and D-TRANSFER | T-CTRL `TestArithmeticIfAndDirectGoTo`, `TestDOParametersAndTerminals`, and `TestControlRuntimeFailures`. T-FIX `TestLoopBoundariesAndStop` |
+| Arithmetic IF, all forms of GO TO, ASSIGN, FREQUENCY, CONTINUE, STOP, and DO with variable parameters and shared terminals | M PDF 19–25, A V and VII–VIII, VI and XI, D-DO, D-HALT, D-TRANSFER, D-SWITCH and D-FREQ | T-CTRL `TestArithmeticIfAndDirectGoTo`, `TestSwitches`, `TestSwitchSourceFailures`, `TestFrequency`, `TestNumberedStop`, `TestDOParametersAndTerminals`, and `TestControlRuntimeFailures`. T-FIX `TestLoopBoundariesAndStop` |
 | DIMENSION, indexed storage, both numeric modes, and bounds | M PDF 12–13 and 37, D-ARRAY | T-ARRAY `TestDimensionLayout`, `TestDimensionAndSubscriptFailures`, `TestArrayStorageOrder`, and `TestArrayRuntimeFailures`. T-FLOAT `TestFloatingDeck` |
 | READ and PRINT lists, FORMAT fields and groups, scaling, reversion, and carriage control | M PDF 26–31, A IX and corrected X, D-PRINT, D-FORMAT, D-DATA and D-DECIMAL | T-IO `TestFormatFields`, `TestIOBindingFailures`, `TestFormattedTransfers`, `TestFormattedTransferFailures`, and `TestFormattedRecordBoundaries` |
 | Eighteen built-ins, statement functions, and SQRTF | M PDF 14–15, A II–III, P2 PDF 14–15, L PDF 2, D-FUNC and D-LIB | T-FUNC `TestFunctionBindingFailures`, `TestInstalledFunctionResults`, `TestStatementFunctionScope`, and `TestFunctionRuntimeFailures` |

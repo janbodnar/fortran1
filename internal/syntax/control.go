@@ -39,11 +39,9 @@ func bindTransfers(program *Program, destinations map[int]int, labels map[int]so
 	boundary := make([]bool, len(program.Instructions))
 	for pc, instruction := range program.Instructions {
 		switch op := instruction.Op.(type) {
-		case *GoTo:
-			edges = append(edges, transferEdge{from: pc, target: &op.Target})
-		case *ArithmeticIf:
-			for i := range op.Targets {
-				edges = append(edges, transferEdge{from: pc, target: &op.Targets[i]})
+		case transferOperation:
+			for _, target := range op.branches() {
+				edges = append(edges, transferEdge{from: pc, target: target})
 			}
 		case *Loop:
 			boundary[pc], boundary[op.End] = true, true
@@ -59,13 +57,9 @@ func bindTransfers(program *Program, destinations map[int]int, labels map[int]so
 
 	exits := make(map[*Loop][]int)
 	for _, edge := range edges {
-		ref := edge.target.Label
-		to, ok := destinations[ref.Value]
-		if !ok {
-			if _, exists := labels[ref.Value]; exists {
-				return invalid(ref.Position, "branch label %d must identify an executable statement", ref.Value)
-			}
-			return invalid(ref.Position, "undefined branch label %d", ref.Value)
+		to, err := executableLabel(edge.target.Label, "branch", destinations, labels)
+		if err != nil {
+			return err
 		}
 		edge.target.PC = to
 		if root := program.Instructions[edge.from].Range.Root(); root != nil && !root.Contains(to) && to != root.Header {
@@ -83,6 +77,13 @@ func bindTransfers(program *Program, destinations map[int]int, labels map[int]so
 			continue
 		}
 		return invalid(edge.target.Label.Position, "illegal transfer into DO range at label %d", edge.target.Label.Value)
+	}
+	for pc, instruction := range program.Instructions {
+		if op, ok := instruction.Op.(*AssignedGoTo); ok {
+			if err := checkAssignedRange(program, pc, op); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

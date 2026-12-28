@@ -29,14 +29,15 @@ numbers below are one-based and include cover sheets.
 | Floating arithmetic and conversion | M PDF 11–12 and 16–18 gives decimal constants, same-mode arithmetic, and floating-to-fixed truncation. A IV specifies fixed arithmetic before fixed-to-floating conversion. H PDF 8 gives the 27-bit fraction and the characteristic biased by 128. H PDF 21–23 describes the register operations and machine indicators. The source-level rounding and exception choices are specified in D-FLOAT. | T-FLOAT |
 | Powers | M PDF 16–17 places exponentiation first, excludes unparenthesized chains and requires a fixed exponent for a fixed base. The scans of A XII on PDF 5–6 give repeated multiplication for literal exponents 1–7, squaring and reciprocal for other fixed exponents, and magnitude of the base for floating exponents. A XII returns zero for a zero base with a nonpositive exponent and for a fixed base of magnitude greater than one with a negative fixed exponent. | T-FLOAT |
 | DO and CONTINUE | M PDF 22–25 permits constants and fixed scalar variables as parameters, default step one, nested ranges with shared inclusive terminals, and transfers out. Terminal transfers bypass DO sequencing. A V qualifies exit-and-return by the absence of an intervening DO header or terminal. A VII requires the first statement in the range to be executable. M PDF 43–44 describes when an optimized storage cell retains its old contents or holds the first value past the limit after normal exit. The interpreter follows M PDF 24’s general source-level undefined-index rule. A XIII explicitly gives an undefined subscript index after normal exit and the current value after a transfer exit. | T-PARSE, T-SUM, T-CTRL |
-| Arithmetic IF and direct GO TO | M PDF 19–20 specifies direct transfers and selection by the arithmetic expression’s sign. A VI covers assigned GO TO, which remains deferred. M PDF 50 shows return from an outside routine directly to a shared terminal. | T-CTRL |
+| Arithmetic IF and GO TO | M PDF 19–20 specifies direct transfers and selection by the arithmetic expression’s sign. M PDF 19–20 also defines ASSIGN and the assigned and computed GO TO. A VI restricts the targets of an assigned GO TO inside a DO nest. M PDF 50 shows return from an outside routine directly to a shared terminal. | T-CTRL |
 | READ, PRINT and FORMAT | M PDF 26–31 and 33. READ and PRINT transfer ordered lists using I, F, and E fields. Implied DOs can nest. Earlier input items can define subsequent subscripts or bounds. Hollerith fields preserve spaces and can be replaced by READ. Multi-record formats use slash and revert to the last group or the beginning. A PDF 7 corrects A X by allowing the format end to terminate I/O when the items are exhausted. The first printer record character supplies carriage control. | T-SUM, T-IO, D-PRINT |
-| STOP | M PDF 22 gives a bare STOP that displays zero at the console and terminates. | T-SUM, D-HALT |
+| STOP | M PDF 22 displays an octal number in the address field of the storage register and terminates. The number is zero if omitted. | T-SUM, T-CTRL, D-HALT |
+| FREQUENCY | M PDF 39–40 describes estimates that guided the assignment of index registers and lists the statements that take them. A XI removes PAUSE from that table. | T-CTRL, D-FREQ |
 | Arrays | M PDF 12–13 and 37. DIMENSION must precede the first use of each array. Each array has one to three axes with unsigned fixed-point extents. A subscript is a constant or one fixed scalar with an optional constant multiplier and displacement. The first index varies fastest as 704 addresses decrease. A IX amends the whole-array formatted I/O shorthand in M PDF 27 to traverse that sequence in reverse. | T-ARRAY, T-IO, D-ARRAY |
 | Built-ins | M PDF 15 documents the baseline 14. A III adds FLOATF, XFIXF, SIGNF and XSIGNF. L PDF 1 lists the addenda among the initial shipment materials. All 18 signatures are implemented. The table scan confirms the numeric suffixes 0 and 1 and the ≥2 extrema arity. The letter does not identify a revision of the surviving addenda or demonstrate the executable behavior of each entry. | T-FUNC |
 | Statement functions | A II and dated P2 PDF 14–15 both document them around release. The interpreter follows A II by requiring definitions before the first executable statement. Definitions use distinct scalar dummies, current free variables, and references to earlier definitions. P2 gives the earlier placement rule of putting definitions first. | T-FUNC |
 | Tape library | L PDF 2 lists seven shipped floating-to-floating functions from six routines. SINF, COSF, EXPF, ATANF, LOGF, SQRTF and TANHF. The interpreter implements SQRTF for the adapted GXXF example. The letter identifies its SHARE source as CL SQR3 and float-to-float signature. D-LIB specifies the interpreter domain and precision. | T-FUNC, D-LIB |
-| Historical example programs | M PDF 48–50 supplies the largest-value deck, its print-wheel layout, and a binary-tape fragment for symmetric off-diagonal entries. P2 PDF 14 supplies the GXXF fragment. T-DECK checks their adaptations with independently derived data and outputs. The two October originals also serve as unsupported-feature regression cases. | T-DECK |
+| Historical example programs | M PDF 48–50 supplies the largest-value deck, its print-wheel layout, and a binary-tape fragment for symmetric off-diagonal entries. P2 PDF 14 supplies the GXXF fragment. T-DECK checks their adaptations with independently derived data and outputs. The October largest-value original also runs unchanged. The symmetry fragment serves as an unsupported-feature regression case. | T-DECK |
 
 ## Evidence limits
 
@@ -67,15 +68,15 @@ scope.
 
 | Statements | Disposition |
 | --- | --- |
-| Arithmetic formula, DO, CONTINUE, bare STOP, FORMAT, PRINT | Implemented. The [specification](specification.md) covers arithmetic modes, DO control, and formatted output |
+| Arithmetic formula, DO, CONTINUE, bare and numbered STOP, FORMAT, PRINT | Implemented. The [specification](specification.md) covers arithmetic modes, DO control, and formatted output |
 | Direct GO TO, arithmetic IF | Implemented, with fixed- and floating-point expressions in arithmetic IF |
-| Assigned GO TO, ASSIGN, computed GO TO, numbered STOP | Deferred. Select when a retained acceptance deck requires them |
+| Assigned GO TO, ASSIGN, computed GO TO | Implemented under D-SWITCH |
 | SENSE LIGHT, IF (SENSE LIGHT), IF (SENSE SWITCH), IF ACCUMULATOR OVERFLOW, IF QUOTIENT OVERFLOW, IF DIVIDE CHECK, PAUSE | Deferred console and machine-state operations |
 | READ | Implemented with a separate formatted data stream |
 | PUNCH, READ INPUT TAPE, WRITE OUTPUT TAPE, READ TAPE, READ DRUM, WRITE TAPE, WRITE DRUM, END FILE, REWIND, BACKSPACE | Deferred peripheral operations |
 | DIMENSION | Implemented for fixed- and floating-point arrays |
 | EQUIVALENCE | Deferred storage association |
-| FREQUENCY | Deferred compiler hint. Historical adaptations may omit it with a recorded justification |
+| FREQUENCY | Checked and otherwise ignored under D-FREQ |
 | Statement function | Implemented |
 
 The six deferred April tape-library functions are SINF, COSF, EXPF, ATANF,  

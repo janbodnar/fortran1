@@ -159,8 +159,9 @@ func TestGrammarFailures(t *testing.T) {
 		{"    1 FORMAT(I)\n      STOP", "expected FORMAT width", source.MalformedSource, 1, 15},
 		{"      PRINT 10,\n      STOP", "expected a variable", source.MalformedSource, 1, 16},
 		{"      PRINT 10 I\n      STOP", "expected ','", source.MalformedSource, 1, 16},
-		{"      STOP 17", "numbered STOP", source.Unsupported, 1, 12},
-		{"      GO TO (10,20),I", "computed GO TO", source.Unsupported, 1, 13},
+		{"      STOP 18", "expected an octal digit", source.MalformedSource, 1, 13},
+		{"      STOP 100000", "exceeds five digits", source.MalformedSource, 1, 17},
+		{"      STOP NOW", "unrecognized statement", source.MalformedSource, 1, 7},
 	}
 	for _, tt := range cases {
 		t.Run(tt.deck, func(t *testing.T) {

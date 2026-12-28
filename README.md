@@ -31,6 +31,18 @@ Use input redirection for a deck that reads data cards.
 ./fortran1 run testdata/original/formatted.deck < testdata/original/formatted.data
 ```
 
+IBM’s largest-value program from the 1956 manual runs unchanged. Its numbered  
+STOP shows an octal number on the 704 console, which the CLI writes to stderr.  
+
+```sh
+./fortran1 run testdata/historical/largest.deck < testdata/adapted/largest.data
+```
+
+```text
+1THE LARGEST OF THESE  15 NUMBERS IS   -0.50
+STOP 77777
+```
+
 ## Documentation
 
 - [20 runnable FORTRAN I examples](docs/examples.md)  

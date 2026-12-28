@@ -38,8 +38,88 @@ func TestControlSourceFailures(t *testing.T) {
 	}
 }
 
+func TestSwitchSourceFailures(t *testing.T) {
+	const end = "\n   10 STOP\n   90 FORMAT(I2)"
+	cases := []struct {
+		name, deck, message string
+		card, column        int
+	}{
+		{"computed floating index", "      GO TO (10,10),X" + end, "GO TO variable X must be fixed-point", 1, 21},
+		{"computed array index", "      DIMENSION I(2)\n      GO TO (10,10),I" + end, "requires subscripts", 2, 21},
+		{"computed without index", "      GO TO (10,10)" + end, "expected ','", 1, 20},
+		{"computed empty list", "      GO TO (),I" + end, "expected label reference", 1, 14},
+		{"computed unknown label", "      GO TO (10,20),I" + end, "undefined branch label 20", 1, 17},
+		{"computed FORMAT label", "      GO TO (10,90),I" + end, "must identify an executable statement", 1, 17},
+		{"assigned without list", "      GO TO N" + end, "expected ',('", 1, 14},
+		{"assigned floating variable", "      GO TO X,(10)" + end, "GO TO variable X must be fixed-point", 1, 13},
+		{"assigned unknown label", "      GO TO N,(10,20)" + end, "undefined branch label 20", 1, 19},
+		{"ASSIGN without TO", "      ASSIGN 10,N" + end, "expected TO", 1, 16},
+		{"ASSIGN floating variable", "      ASSIGN 10 TO X" + end, "ASSIGN variable X must be fixed-point", 1, 20},
+		{"ASSIGN unknown label", "      ASSIGN 20 TO N" + end, "undefined ASSIGN label 20", 1, 14},
+		{"ASSIGN FORMAT label", "      ASSIGN 90 TO N" + end, "must identify an executable statement", 1, 14},
+		{"ASSIGN to subscripted variable", "      DIMENSION N(2)\n      ASSIGN 10 TO N(1)" + end, "unexpected text after statement", 2, 21},
+		{"ASSIGN to active index", "      DO 10 I=1,2\n      ASSIGN 10 TO I" + end, "ASSIGN redefines active DO index I", 2, 20},
+		{"ASSIGN last", "      GO TO 10\n   10 ASSIGN 10 TO N", "last executable statement", 2, 7},
+		{"computed entry into DO", "      GO TO (20),I\n      DO 20 J=1,2\n   20 CONTINUE" + end, "illegal transfer into DO range", 1, 14},
+		{"addendum VI", `      DO 30 I=1,2
+      ASSIGN 20 TO N
+      DO 20 J=1,2
+      GO TO N,(20,30)
+   20 CONTINUE
+   30 CONTINUE
+      STOP
+`, "exclusive range of a single DO", 4, 19},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			requireFailure(t, tt.deck, source.MalformedSource, tt.card, tt.column, tt.message)
+		})
+	}
+	// Labels outside the nest are not restricted by addendum VI.
+	parse(t, `      DO 20 I=1,2
+      DO 20 J=1,2
+      GO TO N,(20,40)
+   20 CONTINUE
+   40 STOP
+`)
+}
+
+func TestFrequency(t *testing.T) {
+	const deck = `      FREQUENCY 10(0,1,32767),20(11),30(1,7),40(2)
+   10 IF(I) 20,20,20
+   20 DO 30 J=1,I
+   30 GO TO (40,60),I
+   40 DO 50 K=1,3
+   50 CONTINUE
+   60 STOP
+`
+	if got := len(parse(t, deck).Instructions); got != 6 {
+		t.Fatalf("instructions = %d, want 6 without FREQUENCY", got)
+	}
+	cases := []struct {
+		name, deck, message string
+		card, column        int
+	}{
+		{"missing label", "      FREQUENCY (1)\n      STOP", "expected label reference", 1, 17},
+		{"missing counts", "      FREQUENCY 10\n   10 STOP", "expected '('", 1, 19},
+		{"unclosed", "      FREQUENCY 10(1\n   10 STOP", "expected ')'", 1, 21},
+		{"unknown label", "      FREQUENCY 10(1)\n      STOP", "undefined FREQUENCY label 10", 1, 17},
+		{"FORMAT label", "      FREQUENCY 10(1)\n   10 FORMAT(I2)\n      STOP", "must identify an executable statement", 1, 17},
+		{"wrong statement", "      FREQUENCY 10(1)\n   10 STOP", "takes no estimates", 1, 17},
+		{"assigned GO TO", "      FREQUENCY 10(1)\n   10 GO TO N,(10)", "takes no estimates", 1, 17},
+		{"IF count", "      FREQUENCY 10(1,2)\n   10 IF(0) 10,10,10", "needs 3 estimates, got 2", 1, 17},
+		{"DO count", "      FREQUENCY 10(1,2)\n   10 DO 20 I=1,2\n   20 CONTINUE\n      STOP", "needs 1 estimate, got 2", 1, 17},
+		{"computed count", "      FREQUENCY 10(1)\n   10 GO TO (10,10),I", "needs 2 estimates, got 1", 1, 17},
+		{"first in DO range", "      DO 10 I=1,2\n      FREQUENCY 20(1)\n   10 CONTINUE\n   20 DO 30 I=1,2\n   30 CONTINUE\n      STOP", "must be executable", 2, 7},
+		{"branch to FREQUENCY", "   10 FREQUENCY 20(1,1,1)\n   20 IF(0) 10,10,10", "must identify an executable statement", 2, 13},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			requireFailure(t, tt.deck, source.MalformedSource, tt.card, tt.column, tt.message)
+		})
+	}
+}
+
 func TestDeferredControlForms(t *testing.T) {
-	requireFailure(t, "      GO TO I,(10,20)", source.Unsupported, 1, 13, "assigned GO TO")
-	requireFailure(t, "      ASSIGN 10 TO I", source.Unsupported, 1, 7, "ASSIGN statement")
 	requireFailure(t, "      IF (SENSE SWITCH 1) 10,20", source.Unsupported, 1, 7, "console sense IF")
 }

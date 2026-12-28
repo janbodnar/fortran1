@@ -25,6 +25,13 @@ type Operation interface {
 	operation()
 }
 
+// transferOperation is an IF-type or GO TO-type statement. DO sequencing does
+// not follow it, and it may be the last executable statement.
+type transferOperation interface {
+	Operation
+	branches() []*Branch
+}
+
 type Assignment struct {
 	Target *Variable
 	Value  Expression
@@ -54,6 +61,24 @@ type ArithmeticIf struct {
 	Targets [3]Branch // negative, zero, positive
 }
 
+// ComputedGoTo selects Targets[i-1] for the value i of Index.
+type ComputedGoTo struct {
+	Targets []Branch
+	Index   *Variable
+}
+
+// AssignedGoTo goes to the label that ASSIGN last stored in Variable. The
+// label must be one of Targets.
+type AssignedGoTo struct {
+	Variable *Variable
+	Targets  []Branch
+}
+
+type Assign struct {
+	Label  source.Label
+	Target *Variable
+}
+
 type FormattedIO struct {
 	Format source.Label
 	Items  []IOItem
@@ -61,15 +86,37 @@ type FormattedIO struct {
 }
 
 type Continue struct{}
-type Stop struct{}
+
+// Stop holds the octal number shown on the 704 console. A bare STOP has none.
+type Stop struct {
+	Position source.Position
+	Number   int
+	Numbered bool
+}
 
 func (*Assignment) operation()   {}
 func (*Loop) operation()         {}
 func (*GoTo) operation()         {}
 func (*ArithmeticIf) operation() {}
+func (*ComputedGoTo) operation() {}
+func (*AssignedGoTo) operation() {}
+func (*Assign) operation()       {}
 func (*FormattedIO) operation()  {}
 func (Continue) operation()      {}
 func (Stop) operation()          {}
+
+func (op *GoTo) branches() []*Branch         { return []*Branch{&op.Target} }
+func (op *ArithmeticIf) branches() []*Branch { return branchPointers(op.Targets[:]) }
+func (op *ComputedGoTo) branches() []*Branch { return branchPointers(op.Targets) }
+func (op *AssignedGoTo) branches() []*Branch { return branchPointers(op.Targets) }
+
+func branchPointers(targets []Branch) []*Branch {
+	pointers := make([]*Branch, len(targets))
+	for i := range targets {
+		pointers[i] = &targets[i]
+	}
+	return pointers
+}
 
 type Expression interface {
 	Mode() Mode
@@ -145,7 +192,8 @@ func (v *Variable) Mode() Mode {
 // DO range validation.
 type statement struct {
 	Instruction
-	format     *Format
-	dimensions []dimension
-	function   *StatementFunction
+	format      *Format
+	dimensions  []dimension
+	function    *StatementFunction
+	frequencies []frequency
 }

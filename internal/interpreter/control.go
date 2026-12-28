@@ -97,6 +97,34 @@ func (c *loopControl) advance(pc int) int {
 	return pc + 1
 }
 
+func (s storage) computedTarget(op *syntax.ComputedGoTo) (syntax.Branch, error) {
+	value, err := s.load(op.Index)
+	if err != nil {
+		return syntax.Branch{}, err
+	}
+	i := int(value)
+	if i < 1 || i > len(op.Targets) {
+		return syntax.Branch{}, variableFailure(op.Index,
+			"computed GO TO variable %s is %d, outside 1 through %d", op.Index.Name, i, len(op.Targets))
+	}
+	return op.Targets[i-1], nil
+}
+
+func (s storage) assignedTarget(op *syntax.AssignedGoTo) (syntax.Branch, error) {
+	cell := s.scalars[op.Variable.Slot]
+	if !cell.label {
+		return syntax.Branch{}, variableFailure(op.Variable, "GO TO variable %s has no assigned label", op.Variable.Name)
+	}
+	label := int(cell.value)
+	for _, target := range op.Targets {
+		if target.Label.Value == label {
+			return target, nil
+		}
+	}
+	return syntax.Branch{}, variableFailure(op.Variable,
+		"label %d assigned to %s is not in the GO TO list", label, op.Variable.Name)
+}
+
 func (c *loopControl) transfer(program *syntax.Program, from int, target syntax.Branch) error {
 	fromRoot := program.Instructions[from].Range.Root()
 	toRoot := program.Instructions[target.PC].Range.Root()

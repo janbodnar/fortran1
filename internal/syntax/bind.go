@@ -105,6 +105,18 @@ func bind(statements []statement) (*Program, error) {
 			if err := symbols.expression(op.Value); err != nil {
 				return nil, err
 			}
+		case *ComputedGoTo:
+			if err := symbols.switchVariable(op.Index, "GO TO"); err != nil {
+				return nil, err
+			}
+		case *AssignedGoTo:
+			if err := symbols.switchVariable(op.Variable, "GO TO"); err != nil {
+				return nil, err
+			}
+		case *Assign:
+			if err := bindAssign(&symbols, op, active, destinations, labels); err != nil {
+				return nil, err
+			}
 		}
 	}
 
@@ -117,12 +129,17 @@ func bind(statements []statement) (*Program, error) {
 	}
 	last := program.Instructions[len(program.Instructions)-1]
 	switch last.Op.(type) {
-	case Stop, *GoTo, *ArithmeticIf:
+	case Stop, transferOperation:
 	default:
 		return nil, invalid(last.Position, "last executable statement must be STOP, GO TO, or arithmetic IF")
 	}
 	if err := bindTransfers(program, destinations, labels); err != nil {
 		return nil, err
+	}
+	for _, stmt := range statements {
+		if err := bindFrequencies(stmt.frequencies, program, destinations, labels); err != nil {
+			return nil, err
+		}
 	}
 	program.Symbols = symbols.names
 	return program, nil

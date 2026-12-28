@@ -180,15 +180,36 @@ constant or variable bounds and an optional increment.
 ```text
 arithmeticIf = "IF" "(" sum ")" label "," label "," label
 directGoTo   = "GOTO" label
+computedGoTo = "GOTO" "(" labels ")" "," fixedName
+assignedGoTo = "GOTO" fixedName "," "(" labels ")"
+assign       = "ASSIGN" label "TO" fixedName
+labels       = label { "," label }
+frequency    = "FREQUENCY" estimate { "," estimate }
+estimate     = label "(" unsigned { "," unsigned } ")"
+stop         = "STOP" [ octal ]
 loop         = "DO" label fixedName "=" parameter "," parameter ["," parameter]
 parameter    = unsigned | fixedName
 ```
 
 Arithmetic IF evaluates once and chooses the negative, zero or positive label.  
 Resolve all three labels and GO TO labels as executable targets. The last  
-executable statement may be bare STOP, arithmetic IF, or a direct GO TO.  
-Computed GO TO, ASSIGN, assigned GO TO, and numbered STOP are deferred until  
-an acceptance deck needs them.  
+executable statement may be STOP, arithmetic IF, or any GO TO.  
+
+Computed GO TO selects a label by the value of an unsubscripted fixed-point  
+variable, counting from 1. ASSIGN stores a statement label in such a variable,  
+and assigned GO TO transfers to the label stored last, which must appear in  
+its list. An assigned variable is not a number until another statement stores  
+one. ASSIGN counts as a write to a DO index or parameter. When an assigned  
+GO TO lies in a DO nest, its targets inside that nest must share the exclusive  
+range of a single DO. Apply D-SWITCH to values and labels outside the lists.  
+[Addendum VI](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=3)  
+
+FREQUENCY is non-executable. Check each label and the number of estimates,  
+which is one per label for a computed GO TO, three for an arithmetic IF and one  
+for a DO. Then ignore the estimates. STOP n takes up to five octal digits and  
+displays them under D-HALT.  
+[Manual, FREQUENCY](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=39)  
+·  
 [Manual, control statements](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=19)  
 ·  
 [Addendum VIII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=4)  

@@ -24,6 +24,7 @@ func TestDeckAcceptance(t *testing.T) {
 		{"SUM-01", "original/sum", false, "   15\n"},
 		{"NEG-01", "original/negative-sum", false, "   -18\n"},
 		{"CTRL-01", "original/control", false, "  25\n"},
+		{"CTRL-02", "original/choices", false, " ODD  1\n EVEN  2\n ODD  3\n"},
 		{"ARR-01", "original/arrays", false, "  11\n  32\n  31\n"},
 		{"FLOAT-01", "original/floating", false, "    6\n   -3\n    7\n"},
 		{"IO-01", "original/formatted", true, "  22 12 21 11\n  11 21 12 22\n X=  1.75 Y=-0.250E 01 END\n"},
@@ -52,11 +53,20 @@ func TestDeckAcceptance(t *testing.T) {
 	}
 }
 
+// IBM's published deck runs without the changes made for MAX-01A.
+func TestHistoricalLargestDeck(t *testing.T) {
+	data := readDeckFixture(t, "adapted/largest.data")
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"run", testdata + "historical/largest.deck"}, bytes.NewReader(data), &stdout, &stderr)
+	if code != 0 || stdout.String() != largestRecord || stderr.String() != "STOP 77777\n" {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q", code, stdout.String(), stderr.String())
+	}
+}
+
 func TestRejectedDecks(t *testing.T) {
 	tests := []struct {
 		path, diagnostic, stdout string
 	}{
-		{"historical/largest.deck", ":4:7: unsupported feature: FREQUENCY statement outside the initial subset", ""},
 		{"historical/symmetric.fragment", ":1:7: unsupported feature: REWIND statement outside the initial subset", ""},
 		{"negative/missing-label.deck", ":4:13: malformed source: undefined branch label 90", ""},
 		{"negative/subscript-after-print.deck", ":4:21: runtime failure: subscript 1 of IVAL is 3, outside 1 through 2", " 7\n"},

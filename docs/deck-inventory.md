@@ -9,10 +9,11 @@ links back to the transcribed source.
 | SUM-01 | Original | [Summation deck](../testdata/original/sum.deck), fixed assignment, DO, CONTINUE, PRINT, FORMAT and STOP | Sum of 1 through 5 is 15. [Record derivation](specification.md#4-first-acceptance-deck) | T-EVID, T-CARD, T-PARSE, and T-SUM passed. The CLI produced `20 20 20 31 35 0a`, empty stderr, and status 0 |
 | NEG-01 | Original | [Test deck](../testdata/original/negative-sum.deck), same subset as SUM-01 with different bounds and field width | `0 - 3 - 4 - 5 - 6 = -18`. | T-FIX passed. The CLI produced `20 20 20 2d 31 38 0a`, empty stderr, and status 0 |
 | CTRL-01 | Original | [Test deck](../testdata/original/control.deck), triangular variable bounds, shared DO terminal, arithmetic IF and temporary exit and return by direct GO TO | `1 + (2 + 4) + (3 + 6 + 9) = 25`. | T-CTRL passed. The CLI produced `20 20 32 35 0a`, empty stderr, and status 0 |
+| CTRL-02 | Original | [Test deck](../testdata/original/choices.deck), computed GO TO, ASSIGN and assigned GO TO inside a DO range | Indices 1 and 3 are odd and 2 is even. | T-CTRL and T-DECK passed. GNU Fortran 13.2.0 with `-std=legacy` prints the same three records |
 | ARR-01 | Original | [Test deck](../testdata/original/arrays.deck), DIMENSION, a shared DO assignment terminal, restricted subscripts and explicit element PRINT | The 2×3 matrix holds `10*J+I`. Read (1,1), (2,3) and (1,3) into a vector and print 11, 32 and 31. | T-ARRAY passed. The CLI matched all three records with empty stderr and status 0 |
 | FLOAT-01 | Original | [Test deck](../testdata/original/floating.deck), floating arrays, assignment conversions, floating exponent and arithmetic IF | Compare 3, 3.5 and 2, then print the fixed results 6, −3 and 7. | T-FLOAT passed. The CLI matched all three records with empty stderr and status 0 |
 | IO-01 | Original | [Test deck](../testdata/original/formatted.deck) and [input cards](../testdata/original/formatted.data). Exercises a READ-defined bound, reverse whole-array order, a nested implied DO, and I, F, E and Hollerith fields | Matrix records contain 22, 12, 21, 11 and 11, 21, 12, 22. The final record displays 1.75 and −2.5 with trailing text. | T-IO and T-DECK passed |
-| MAX-01 | Historical deck | IBM programmer’s reference manual, October 1956. [Source listing](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=48) · [Card transcription](../testdata/historical/largest.deck) | Find and print the largest of the N input values using the [documented print-wheel layout](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=49) | Original rejected at FREQUENCY, a deferred compiler hint. See MAX-01A |
+| MAX-01 | Historical deck | IBM programmer’s reference manual, October 1956. [Source listing](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=48) · [Card transcription](../testdata/historical/largest.deck) | Find and print the largest of the N input values using the [documented print-wheel layout](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=49) | Runs unchanged with the MAX-01A data cards. The record matches MAX-01A and stderr holds `STOP 77777`. T-DECK passed |
 | MAX-01A | Adaptation | [Runnable deck](../testdata/adapted/largest.deck) and [project-supplied data cards](../testdata/adapted/largest.data) exercise a READ-defined bound, reversion and mixed I, F and Hollerith fields | Largest of 15 values is −0.50. | T-DECK passed |
 | SYM-01 | Historical fragment | IBM programmer’s reference manual, October 1956. [Source listing](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=50) · [Card transcription](../testdata/historical/symmetric.fragment) | Writes an ordered triple for each symmetric off-diagonal entry | Original rejected at REWIND. The fragment uses binary tape and a placeholder for the enclosing program. See SYM-01A |
 | SYM-01A | Adaptation | [Runnable deck](../testdata/adapted/symmetric.deck) and [project-supplied matrix cards](../testdata/adapted/symmetric.data). Shared DO terminal, arithmetic IF, exit and return by direct GO TO | Prints four triples in the published loop order. | T-DECK passed |
@@ -20,16 +21,16 @@ links back to the transcribed source.
 | FUNC-01A | Adaptation | [Runnable GXXF deck](../testdata/adapted/gxxf.deck) derived from FUNC-01. Requires statement functions and SQRTF | ALPHA = 2 and BETA = 3 give Y ≈ 108.2713818788. | T-FUNC and T-DECK passed |
 | ZET-01 | Original tutorial companion | [FORTRAN I deck](../testdata/original/standards.deck) for the numerical task in [ZetCode’s standards comparison](https://zetcode.com/fortran/standards/). Uses a fixed-point array, labeled DO, and PRINT | Five rows for 1 through 5 with squares and cubes, followed by a sum of squares of 55. | T-DECK passed. Visible columns match the article’s FORTRAN 66 and Fortran 2018 programs |
 
-T-DECK also reran SUM-01, NEG-01, CTRL-01, ARR-01, and FLOAT-01. All ten  
-runnable decks matched the expected printer records byte for byte and exited  
+T-DECK also reran SUM-01, NEG-01, CTRL-01, ARR-01, and FLOAT-01. All eleven  
+original and adapted decks matched the expected printer records byte for byte and exited  
 with status 0 and empty stderr. The expected records are written in the Go  
 acceptance tests. [CLI acceptance tests](../cmd/fortran1/deck_test.go)  
 
 The scanned IBM listings remain the source references. The card transcriptions  
 retain original statements, labels, and significant Hollerith blanks. Ordinary  
 spacing and the card margins were transcribed from the printed form. Only the  
-adaptations are used for successful runs. The selected programs use direct  
-branches, so computed GO TO, ASSIGN, and assigned GO TO remain deferred.  
+adaptations are used for successful runs. MAX-01 also runs in its  
+original form.  
 [IBM largest-value listing](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=48)  
 ·  
 [IBM symmetry listing](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=50)  
@@ -63,8 +64,9 @@ begins in column 7. The test uses the
 
 ## MAX-01A
 
-Remove FREQUENCY, which hints at expected execution counts, and use bare STOP  
-in place of `STOP 77777`. The latter omits the original console register  
+This adaptation predates support for FREQUENCY and numbered STOP. It remains as  
+a simpler deck. Remove FREQUENCY, which hints at expected execution counts, and  
+use bare STOP in place of `STOP 77777`. The latter omits the original console register  
 display. The scan, READ list and both FORMAT statements are unchanged. The  
 project fixture sets N to 15 and covers a full 12-field card followed by a  
 partial card. The inherited `DO 20 I = 2,N` uses input counts from 2 through  
@@ -120,7 +122,7 @@ dialects.
 
 ## Excluded historical material
 
-MAX-01 requires FREQUENCY and numbered STOP. SYM-01 requires binary tape  
+SYM-01 requires binary tape  
 operations and completion of the enclosing program. FUNC-01 supplies only the  
 two formulas. The runnable adaptations have distinct IDs and supply the needed  
 host I/O, data or enclosing statements as described above.  
@@ -136,4 +138,4 @@ the selected comparisons.
 [Archived matrix inversion listing and output](https://archive.computerhistory.org/resources/text/Fortran/102679230.05.01.acc.pdf)  
 
 The [Release checks](verification.md#run-the-checks) rebuild the executable  
-and verify all ten runnable decks.  
+and verify all runnable decks.  
