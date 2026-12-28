@@ -85,16 +85,17 @@ func TestSwitchSourceFailures(t *testing.T) {
 }
 
 func TestFrequency(t *testing.T) {
-	const deck = `      FREQUENCY 10(0,1,32767),20(11),30(1,7),40(2)
+	const deck = `      FREQUENCY 10(0,1,32767),20(11),30(1,7),40(2),60(1,9)
    10 IF(I) 20,20,20
    20 DO 30 J=1,I
    30 GO TO (40,60),I
    40 DO 50 K=1,3
    50 CONTINUE
-   60 STOP
+   60 IF(SENSE SWITCH 1) 70,70
+   70 STOP
 `
-	if got := len(parse(t, deck).Instructions); got != 6 {
-		t.Fatalf("instructions = %d, want 6 without FREQUENCY", got)
+	if got := len(parse(t, deck).Instructions); got != 7 {
+		t.Fatalf("instructions = %d, want 7 without FREQUENCY", got)
 	}
 	cases := []struct {
 		name, deck, message string
@@ -109,6 +110,9 @@ func TestFrequency(t *testing.T) {
 		{"assigned GO TO", "      FREQUENCY 10(1)\n   10 GO TO N,(10)", "takes no estimates", 1, 17},
 		{"IF count", "      FREQUENCY 10(1,2)\n   10 IF(0) 10,10,10", "needs 3 estimates, got 2", 1, 17},
 		{"DO count", "      FREQUENCY 10(1,2)\n   10 DO 20 I=1,2\n   20 CONTINUE\n      STOP", "needs 1 estimate, got 2", 1, 17},
+		{"SENSE SWITCH count", "      FREQUENCY 10(1)\n   10 IF(SENSE SWITCH 1) 10,10", "needs 2 estimates, got 1", 1, 17},
+		{"SENSE LIGHT", "      FREQUENCY 10(1,1)\n   10 IF(SENSE LIGHT 1) 10,10", "takes no estimates", 1, 17},
+		{"PAUSE", "      FREQUENCY 10(1,1)\n   10 PAUSE\n      STOP", "takes no estimates", 1, 17},
 		{"computed count", "      FREQUENCY 10(1)\n   10 GO TO (10,10),I", "needs 2 estimates, got 1", 1, 17},
 		{"first in DO range", "      DO 10 I=1,2\n      FREQUENCY 20(1)\n   10 CONTINUE\n   20 DO 30 I=1,2\n   30 CONTINUE\n      STOP", "must be executable", 2, 7},
 		{"branch to FREQUENCY", "   10 FREQUENCY 20(1,1,1)\n   20 IF(0) 10,10,10", "must identify an executable statement", 2, 13},
@@ -120,6 +124,38 @@ func TestFrequency(t *testing.T) {
 	}
 }
 
-func TestDeferredControlForms(t *testing.T) {
-	requireFailure(t, "      IF (SENSE SWITCH 1) 10,20", source.Unsupported, 1, 7, "console sense IF")
+func TestConsoleSourceFailures(t *testing.T) {
+	const end = "\n   10 STOP\n   90 FORMAT(I2)"
+	cases := []struct {
+		name, deck, message string
+		card, column        int
+	}{
+		{"light above range", "      SENSE LIGHT 5" + end, "SENSE LIGHT number must be 0 through 4", 1, 19},
+		{"light from variable", "      SENSE LIGHT I" + end, "expected SENSE LIGHT number", 1, 19},
+		{"light without number", "      SENSE LIGHT" + end, "expected SENSE LIGHT number", 1, 18},
+		{"tested light zero", "      IF (SENSE LIGHT 0) 10,10" + end, "SENSE LIGHT number must be 1 through 4", 1, 23},
+		{"tested light above range", "      IF (SENSE LIGHT 5) 10,10" + end, "SENSE LIGHT number must be 1 through 4", 1, 23},
+		{"switch zero", "      IF (SENSE SWITCH 0) 10,10" + end, "SENSE SWITCH number must be 1 through 6", 1, 24},
+		{"switch above range", "      IF (SENSE SWITCH 7) 10,10" + end, "SENSE SWITCH number must be 1 through 6", 1, 24},
+		{"switch from variable", "      IF (SENSE SWITCH I) 10,10" + end, "expected SENSE SWITCH number", 1, 24},
+		{"unclosed", "      IF (SENSE SWITCH 1 10,10" + end, "SENSE SWITCH number must be 1 through 6", 1, 24},
+		{"one label", "      IF (SENSE LIGHT 1) 10" + end, "expected ',' between IF labels", 1, 28},
+		{"three labels", "      IF (SENSE LIGHT 1) 10,10,10" + end, "unexpected text after statement", 1, 31},
+		{"unknown label", "      IF (SENSE SWITCH 1) 10,20" + end, "undefined branch label 20", 1, 30},
+		{"FORMAT label", "      IF (SENSE LIGHT 1) 90,10" + end, "must identify an executable statement", 1, 26},
+		{"entry into DO", "      IF (SENSE LIGHT 1) 20,10\n      DO 20 J=1,2\n   20 CONTINUE" + end, "illegal transfer into DO range", 1, 26},
+		{"PAUSE decimal digit", "      PAUSE 8" + end, "expected an octal digit in PAUSE number", 1, 13},
+		{"PAUSE six digits", "      PAUSE 100000" + end, "PAUSE number exceeds five digits", 1, 18},
+		{"PAUSE variable", "      PAUSE N" + end, "unrecognized statement", 1, 7},
+		{"PAUSE last", "      GO TO 10\n   10 PAUSE", "last executable statement", 2, 7},
+		{"SENSE LIGHT last", "      GO TO 10\n   10 SENSE LIGHT 1", "last executable statement", 2, 7},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			requireFailure(t, tt.deck, source.MalformedSource, tt.card, tt.column, tt.message)
+		})
+	}
+	// Both tests are IF-type transfers and may end the program.
+	parse(t, "   10 IF (SENSE LIGHT 4) 10,10")
+	parse(t, "   10 IF (SENSE SWITCH 6) 10,10")
 }

@@ -67,6 +67,12 @@ variable names are floating point.
 label 10, 20, or 30 according to whether the expression is negative, zero, or  
 positive. [IBM reference manual, control statements][ibm-control]  
 
+**Console.** The operator’s desk of the 704, with lights, switches and buttons.  
+A program could turn on four sense lights and test them, and test six sense  
+switches that the operator set by hand. `PAUSE` and `STOP` showed a number  
+there. The interpreter writes that number to stderr, and `--switch` sets the  
+switches. [IBM reference manual, console statements][ibm-control]  
+
 **Labeled DO and CONTINUE.** In `DO 10 I=1,5`, the loop includes the statement  
 labeled 10. A labeled `CONTINUE` supplies an endpoint that does no arithmetic  
 or data transfer. [IBM reference manual, DO and CONTINUE][ibm-do]  

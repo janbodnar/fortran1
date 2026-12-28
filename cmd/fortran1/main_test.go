@@ -20,9 +20,13 @@ func TestCLIErrors(t *testing.T) {
 		status  int
 		message string
 	}{
-		{"usage", nil, 2, "usage: fortran1 run <deck>"},
-		{"extra argument", []string{"run", badDeck, "extra"}, 2, "usage: fortran1 run <deck>"},
-		{"unknown option", []string{"run", "--unknown", badDeck}, 2, "usage: fortran1 run <deck>"},
+		{"usage", nil, 2, usage},
+		{"extra argument", []string{"run", badDeck, "extra"}, 2, usage},
+		{"unknown option", []string{"run", "--unknown", badDeck}, 2, usage},
+		{"switch zero", []string{"run", "--switch", "0", badDeck}, 2, usage},
+		{"switch above range", []string{"run", "--switch", "1,7", badDeck}, 2, usage},
+		{"switch not a number", []string{"run", "--switch", "1,", badDeck}, 2, usage},
+		{"option after deck", []string{"run", badDeck, "--switch", "1"}, 2, usage},
 		{"missing deck", []string{"run", filepath.Join(dir, "missing.deck")}, 1, "host I/O failure: open source deck"},
 		{"runtime error", []string{"run", badDeck}, 1, badDeck + ":1:10: runtime failure: division by zero"},
 	}

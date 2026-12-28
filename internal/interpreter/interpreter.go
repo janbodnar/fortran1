@@ -27,6 +27,9 @@ type Config struct {
 	Data    io.Reader // data cards, empty if nil
 	Printer io.Writer
 	Console io.Writer // operator messages, discarded if nil
+
+	// Switches holds sense switches 1 through 6. True means down.
+	Switches [6]bool
 }
 
 // RunConfig runs a deck with the given devices.
@@ -59,6 +62,7 @@ func execute(program *syntax.Program, config Config) error {
 		printer: config.Printer,
 		text:    make(map[*syntax.Field]string),
 	}
+	console := console{display: config.Console, switches: config.Switches}
 	for pc := 0; pc < len(program.Instructions); {
 		instruction := program.Instructions[pc]
 		switch op := instruction.Op.(type) {
@@ -123,24 +127,36 @@ func execute(program *syntax.Program, config Config) error {
 			if err := ioState.transfer(instruction.Position, op, program.Formats[op.Format.Value], variables); err != nil {
 				return err
 			}
+		case *syntax.SenseLightIf:
+			target := console.lightTarget(op)
+			if err := control.transfer(program, pc, target); err != nil {
+				return err
+			}
+			pc = target.PC
+			continue
+		case *syntax.SenseSwitchIf:
+			target := console.switchTarget(op)
+			if err := control.transfer(program, pc, target); err != nil {
+				return err
+			}
+			pc = target.PC
+			continue
+		case syntax.SenseLight:
+			console.setLight(op.Number)
+		case syntax.Pause:
+			if err := console.show("PAUSE", op.Number, op.Position); err != nil {
+				return err
+			}
 		case syntax.Stop:
-			return displayStop(config.Console, op)
+			if !op.Numbered {
+				return nil
+			}
+			return console.show("STOP", op.Number, op.Position)
 		}
 		pc = control.advance(pc)
 	}
 	// The binder requires the last executable statement to stop or transfer.
 	return fmt.Errorf("instruction sequence fell through its last statement")
-}
-
-// displayStop reports a numbered STOP the way the 704 console showed it.
-func displayStop(console io.Writer, op syntax.Stop) error {
-	if !op.Numbered {
-		return nil
-	}
-	if _, err := fmt.Fprintf(console, "STOP %05o\n", op.Number); err != nil {
-		return &source.Diagnostic{Position: op.Position, Kind: source.HostIO, Message: "write console message", Cause: err}
-	}
-	return nil
 }
 
 func arithmeticTarget(op *syntax.ArithmeticIf, value float64) syntax.Branch {

@@ -10,6 +10,7 @@ links back to the transcribed source.
 | NEG-01 | Original | [Test deck](../testdata/original/negative-sum.deck), same subset as SUM-01 with different bounds and field width | `0 - 3 - 4 - 5 - 6 = -18`. | T-FIX passed. The CLI produced `20 20 20 2d 31 38 0a`, empty stderr, and status 0 |
 | CTRL-01 | Original | [Test deck](../testdata/original/control.deck), triangular variable bounds, shared DO terminal, arithmetic IF and temporary exit and return by direct GO TO | `1 + (2 + 4) + (3 + 6 + 9) = 25`. | T-CTRL passed. The CLI produced `20 20 32 35 0a`, empty stderr, and status 0 |
 | CTRL-02 | Original | [Test deck](../testdata/original/choices.deck), computed GO TO, ASSIGN and assigned GO TO inside a DO range | Indices 1 and 3 are odd and 2 is even. | T-CTRL and T-DECK passed. GNU Fortran 13.2.0 with `-std=legacy` prints the same three records |
+| CON-01 | Original | [Test deck](../testdata/original/console.deck), SENSE LIGHT, both sense tests and numbered PAUSE | The first test finds light 2 on and turns it off, so the second finds it off. Switch 1 adds a third record. | T-CTRL and T-DECK passed with the switch up and down. Stderr holds `PAUSE 00123` |
 | ARR-01 | Original | [Test deck](../testdata/original/arrays.deck), DIMENSION, a shared DO assignment terminal, restricted subscripts and explicit element PRINT | The 2×3 matrix holds `10*J+I`. Read (1,1), (2,3) and (1,3) into a vector and print 11, 32 and 31. | T-ARRAY passed. The CLI matched all three records with empty stderr and status 0 |
 | FLOAT-01 | Original | [Test deck](../testdata/original/floating.deck), floating arrays, assignment conversions, floating exponent and arithmetic IF | Compare 3, 3.5 and 2, then print the fixed results 6, −3 and 7. | T-FLOAT passed. The CLI matched all three records with empty stderr and status 0 |
 | IO-01 | Original | [Test deck](../testdata/original/formatted.deck) and [input cards](../testdata/original/formatted.data). Exercises a READ-defined bound, reverse whole-array order, a nested implied DO, and I, F, E and Hollerith fields | Matrix records contain 22, 12, 21, 11 and 11, 21, 12, 22. The final record displays 1.75 and −2.5 with trailing text. | T-IO and T-DECK passed |
@@ -21,9 +22,9 @@ links back to the transcribed source.
 | FUNC-01A | Adaptation | [Runnable GXXF deck](../testdata/adapted/gxxf.deck) derived from FUNC-01. Requires statement functions and SQRTF | ALPHA = 2 and BETA = 3 give Y ≈ 108.2713818788. | T-FUNC and T-DECK passed |
 | ZET-01 | Original tutorial companion | [FORTRAN I deck](../testdata/original/standards.deck) for the numerical task in [ZetCode’s standards comparison](https://zetcode.com/fortran/standards/). Uses a fixed-point array, labeled DO, and PRINT | Five rows for 1 through 5 with squares and cubes, followed by a sum of squares of 55. | T-DECK passed. Visible columns match the article’s FORTRAN 66 and Fortran 2018 programs |
 
-T-DECK also reran SUM-01, NEG-01, CTRL-01, ARR-01, and FLOAT-01. All eleven  
+T-DECK also reran SUM-01, NEG-01, CTRL-01, ARR-01, and FLOAT-01. All twelve  
 original and adapted decks matched the expected printer records byte for byte and exited  
-with status 0 and empty stderr. The expected records are written in the Go  
+with status 0. Stderr was empty except for the PAUSE message of CON-01. The expected records are written in the Go  
 acceptance tests. [CLI acceptance tests](../cmd/fortran1/deck_test.go)  
 
 The scanned IBM listings remain the source references. The card transcriptions  

@@ -94,21 +94,48 @@ type Stop struct {
 	Numbered bool
 }
 
-func (*Assignment) operation()   {}
-func (*Loop) operation()         {}
-func (*GoTo) operation()         {}
-func (*ArithmeticIf) operation() {}
-func (*ComputedGoTo) operation() {}
-func (*AssignedGoTo) operation() {}
-func (*Assign) operation()       {}
-func (*FormattedIO) operation()  {}
-func (Continue) operation()      {}
-func (Stop) operation()          {}
+// Pause shows its octal number on the console and lets the program continue.
+type Pause struct {
+	Position source.Position
+	Number   int
+}
+
+// SenseLight turns one light on, or all four off when Number is 0.
+type SenseLight struct{ Number int }
+
+// SenseLightIf also turns the tested light off.
+type SenseLightIf struct {
+	Number  int
+	Targets [2]Branch // on, off
+}
+
+type SenseSwitchIf struct {
+	Number  int
+	Targets [2]Branch // down, up
+}
+
+func (*Assignment) operation()    {}
+func (*Loop) operation()          {}
+func (*GoTo) operation()          {}
+func (*ArithmeticIf) operation()  {}
+func (*ComputedGoTo) operation()  {}
+func (*AssignedGoTo) operation()  {}
+func (*Assign) operation()        {}
+func (*FormattedIO) operation()   {}
+func (Continue) operation()       {}
+func (Stop) operation()           {}
+func (Pause) operation()          {}
+func (SenseLight) operation()     {}
+func (*SenseLightIf) operation()  {}
+func (*SenseSwitchIf) operation() {}
 
 func (op *GoTo) branches() []*Branch         { return []*Branch{&op.Target} }
 func (op *ArithmeticIf) branches() []*Branch { return branchPointers(op.Targets[:]) }
 func (op *ComputedGoTo) branches() []*Branch { return branchPointers(op.Targets) }
 func (op *AssignedGoTo) branches() []*Branch { return branchPointers(op.Targets) }
+
+func (op *SenseLightIf) branches() []*Branch  { return branchPointers(op.Targets[:]) }
+func (op *SenseSwitchIf) branches() []*Branch { return branchPointers(op.Targets[:]) }
 
 func branchPointers(targets []Branch) []*Branch {
 	pointers := make([]*Branch, len(targets))

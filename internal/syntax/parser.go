@@ -58,8 +58,14 @@ func (p *parser) parseStatement() (statement, error) {
 		stmt.Op, err = p.formattedIO(true)
 	case p.take("GOTO"):
 		stmt.Op, err = p.goTo()
-	case strings.HasPrefix(p.Text, "IF(SENSELIGHT"), strings.HasPrefix(p.Text, "IF(SENSESWITCH"):
-		return stmt, p.unsupported(0, "console sense IF")
+	case p.take("SENSELIGHT"):
+		var light int
+		light, err = p.consoleNumber("SENSE LIGHT number", 0, 4)
+		stmt.Op = SenseLight{Number: light}
+	case p.take("IF(SENSELIGHT"):
+		stmt.Op, err = p.senseLightIf()
+	case p.take("IF(SENSESWITCH"):
+		stmt.Op, err = p.senseSwitchIf()
 	case p.take("IF("):
 		stmt.Op, err = p.arithmeticIf()
 	case p.Text == "CONTINUE":
@@ -68,7 +74,12 @@ func (p *parser) parseStatement() (statement, error) {
 	case p.Text == "STOP":
 		p.next = len(p.Text)
 		stmt.Op = Stop{Position: p.position(0)}
-	case numberedStop(p.Text):
+	case p.Text == "PAUSE", numbered(p.Text, "PAUSE"):
+		p.next = len("PAUSE")
+		pause := Pause{Position: p.position(0)}
+		pause.Number, err = p.octal("PAUSE number")
+		stmt.Op = pause
+	case numbered(p.Text, "STOP"):
 		p.next = len("STOP")
 		stop := Stop{Position: p.position(0), Numbered: true}
 		stop.Number, err = p.octal("STOP number")
@@ -151,8 +162,9 @@ func parenthesizedTarget(lhs string) bool {
 	return false
 }
 
-func numberedStop(text string) bool {
-	operand, ok := strings.CutPrefix(text, "STOP")
+// numbered reports whether digits follow the keyword STOP or PAUSE.
+func numbered(text, keyword string) bool {
+	operand, ok := strings.CutPrefix(text, keyword)
 	return ok && operand != "" && strings.Trim(operand, "0123456789") == ""
 }
 
@@ -160,7 +172,7 @@ func deferredStatement(text string) string {
 	for _, name := range []string{
 		"IF", "READINPUTTAPE", "READTAPE", "READDRUM", "READ",
 		"WRITEOUTPUTTAPE", "WRITETAPE", "WRITEDRUM", "PUNCH", "ENDFILE", "REWIND",
-		"BACKSPACE", "SENSELIGHT", "PAUSE", "EQUIVALENCE",
+		"BACKSPACE", "EQUIVALENCE",
 	} {
 		if strings.HasPrefix(text, name) {
 			return name
@@ -252,20 +264,26 @@ func (p *parser) arithmeticIf() (*ArithmeticIf, error) {
 		return nil, p.malformed(p.next, "expected ')' after IF expression")
 	}
 	stmt := &ArithmeticIf{Value: value}
-	for i := range stmt.Targets {
+	return stmt, p.ifLabels(stmt.Targets[:])
+}
+
+// ifLabels reads one label for each outcome of an IF-type statement.
+func (p *parser) ifLabels(targets []Branch) error {
+	for i := range targets {
 		if i > 0 && !p.take(",") {
-			return nil, p.malformed(p.next, "expected ',' between IF labels")
+			return p.malformed(p.next, "expected ',' between IF labels")
 		}
 		label, err := p.labelReference()
 		if err != nil {
-			return nil, err
+			return err
 		}
-		stmt.Targets[i] = Branch{Label: label}
+		targets[i] = Branch{Label: label}
 	}
-	return stmt, nil
+	return nil
 }
 
-// octal reads the number that STOP shows in the 15-bit address field.
+// octal reads the number that STOP or PAUSE shows in the 15-bit address
+// field. No digits give 0.
 func (p *parser) octal(description string) (int, error) {
 	start, value := p.next, 0
 	for ; digit(p.peek()); p.next++ {

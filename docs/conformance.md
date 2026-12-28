@@ -32,6 +32,7 @@ numbers below are one-based and include cover sheets.
 | Arithmetic IF and GO TO | M PDF 19–20 specifies direct transfers and selection by the arithmetic expression’s sign. M PDF 19–20 also defines ASSIGN and the assigned and computed GO TO. A VI restricts the targets of an assigned GO TO inside a DO nest. M PDF 50 shows return from an outside routine directly to a shared terminal. | T-CTRL |
 | READ, PRINT and FORMAT | M PDF 26–31 and 33. READ and PRINT transfer ordered lists using I, F, and E fields. Implied DOs can nest. Earlier input items can define subsequent subscripts or bounds. Hollerith fields preserve spaces and can be replaced by READ. Multi-record formats use slash and revert to the last group or the beginning. A PDF 7 corrects A X by allowing the format end to terminate I/O when the items are exhausted. The first printer record character supplies carriage control. | T-SUM, T-IO, D-PRINT |
 | STOP | M PDF 22 displays an octal number in the address field of the storage register and terminates. The number is zero if omitted. | T-SUM, T-CTRL, D-HALT |
+| Console | M PDF 20–21 defines SENSE LIGHT and the two sense tests. Testing a light turns it off. M PDF 21 defines PAUSE, which displays an octal number and resumes at the next statement when the operator presses START. A VIII excludes PAUSE as the last executable statement. | T-CTRL, D-PAUSE, D-SENSE |
 | FREQUENCY | M PDF 39–40 describes estimates that guided the assignment of index registers and lists the statements that take them. A XI removes PAUSE from that table. | T-CTRL, D-FREQ |
 | Arrays | M PDF 12–13 and 37. DIMENSION must precede the first use of each array. Each array has one to three axes with unsigned fixed-point extents. A subscript is a constant or one fixed scalar with an optional constant multiplier and displacement. The first index varies fastest as 704 addresses decrease. A IX amends the whole-array formatted I/O shorthand in M PDF 27 to traverse that sequence in reverse. | T-ARRAY, T-IO, D-ARRAY |
 | Built-ins | M PDF 15 documents the baseline 14. A III adds FLOATF, XFIXF, SIGNF and XSIGNF. L PDF 1 lists the addenda among the initial shipment materials. All 18 signatures are implemented. The table scan confirms the numeric suffixes 0 and 1 and the ≥2 extrema arity. The letter does not identify a revision of the surviving addenda or demonstrate the executable behavior of each entry. | T-FUNC |
@@ -51,8 +52,8 @@ and format descriptions.
   surviving copy including the appended FORMAT correction. The specific  
   revision shipped and the correction’s distribution date are unverified.  
 - The arithmetic model specifies evaluation order, rounding and failures at  
-  source level. Instruction execution, compiler optimization, machine  
-  indicators, console display and peripheral effects are outside the  
+  source level. Instruction execution, compiler optimization, overflow and  
+  divide-check indicators and peripheral effects are outside the  
   interpreter’s scope. Bit-level behavior against an April compiler and the CL  
   SQR3 tape routine remains unverified.  
 - The available listings document the example algorithms and print layout.  
@@ -71,7 +72,8 @@ scope.
 | Arithmetic formula, DO, CONTINUE, bare and numbered STOP, FORMAT, PRINT | Implemented. The [specification](specification.md) covers arithmetic modes, DO control, and formatted output |
 | Direct GO TO, arithmetic IF | Implemented, with fixed- and floating-point expressions in arithmetic IF |
 | Assigned GO TO, ASSIGN, computed GO TO | Implemented under D-SWITCH |
-| SENSE LIGHT, IF (SENSE LIGHT), IF (SENSE SWITCH), IF ACCUMULATOR OVERFLOW, IF QUOTIENT OVERFLOW, IF DIVIDE CHECK, PAUSE | Deferred console and machine-state operations |
+| SENSE LIGHT, IF (SENSE LIGHT), IF (SENSE SWITCH), PAUSE | Implemented under D-SENSE and D-PAUSE |
+| IF ACCUMULATOR OVERFLOW, IF QUOTIENT OVERFLOW, IF DIVIDE CHECK | Deferred machine-state operations |
 | READ | Implemented with a separate formatted data stream |
 | PUNCH, READ INPUT TAPE, WRITE OUTPUT TAPE, READ TAPE, READ DRUM, WRITE TAPE, WRITE DRUM, END FILE, REWIND, BACKSPACE | Deferred peripheral operations |
 | DIMENSION | Implemented for fixed- and floating-point arrays |

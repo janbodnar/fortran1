@@ -63,6 +63,29 @@ func TestHistoricalLargestDeck(t *testing.T) {
 	}
 }
 
+func TestConsoleDeck(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"all up", nil, " ON\n OFF\n"},
+		{"switch 1 down", []string{"--switch", "1"}, " ON\n OFF\n DOWN\n"},
+		{"switch 2 down", []string{"--switch=2"}, " ON\n OFF\n"},
+		{"several down", []string{"--switch", "3,1"}, " ON\n OFF\n DOWN\n"},
+		{"repeated option", []string{"--switch", "1", "--switch", "3"}, " ON\n OFF\n DOWN\n"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			args := append(append([]string{"run"}, tt.args...), testdata+"original/console.deck")
+			var stdout, stderr bytes.Buffer
+			code := run(args, strings.NewReader(""), &stdout, &stderr)
+			if code != 0 || stdout.String() != tt.want || stderr.String() != "PAUSE 00123\n" {
+				t.Fatalf("exit = %d, stdout = %q, stderr = %q", code, stdout.String(), stderr.String())
+			}
+		})
+	}
+}
+
 func TestRejectedDecks(t *testing.T) {
 	tests := []struct {
 		path, diagnostic, stdout string

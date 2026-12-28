@@ -25,7 +25,7 @@ transcriptions, their adaptations, and the basis for expected results.
 
 ## 2. Host interface and execution model
 
-The CLI command is `fortran1 run <deck>`. Each line in the source file  
+The CLI command is `fortran1 run [--switch 1,3] <deck>`. Each line in the source file  
 represents a physical card. The CLI opens the source file and supplies  
 separate streams for data input, printer output and diagnostics. Each run  
 starts with fresh variables, control state and I/O cursors.  
@@ -187,13 +187,17 @@ labels       = label { "," label }
 frequency    = "FREQUENCY" estimate { "," estimate }
 estimate     = label "(" unsigned { "," unsigned } ")"
 stop         = "STOP" [ octal ]
+pause        = "PAUSE" [ octal ]
+senseLight   = "SENSELIGHT" unsigned
+lightIf      = "IF" "(" "SENSELIGHT" unsigned ")" label "," label
+switchIf     = "IF" "(" "SENSESWITCH" unsigned ")" label "," label
 loop         = "DO" label fixedName "=" parameter "," parameter ["," parameter]
 parameter    = unsigned | fixedName
 ```
 
 Arithmetic IF evaluates once and chooses the negative, zero or positive label.  
 Resolve all three labels and GO TO labels as executable targets. The last  
-executable statement may be STOP, arithmetic IF, or any GO TO.  
+executable statement may be STOP, any IF, or any GO TO.  
 
 Computed GO TO selects a label by the value of an unsubscripted fixed-point  
 variable, counting from 1. ASSIGN stores a statement label in such a variable,  
@@ -205,14 +209,26 @@ range of a single DO. Apply D-SWITCH to values and labels outside the lists.
 [Addendum VI](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=3)  
 
 FREQUENCY is non-executable. Check each label and the number of estimates,  
-which is one per label for a computed GO TO, three for an arithmetic IF and one  
-for a DO. Then ignore the estimates. STOP n takes up to five octal digits and  
+which is one per label for a computed GO TO, three for an arithmetic IF, two  
+for IF (SENSE SWITCH) and one for a DO. Then ignore the estimates. STOP n takes up to five octal digits and  
 displays them under D-HALT.  
 [Manual, FREQUENCY](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=39)  
 ·  
 [Manual, control statements](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=19)  
 ·  
 [Addendum VIII](https://softwarepreservation.computerhistory.org/FORTRAN/manual/Addenda_to_FORTRAN_Prog_Ref_Manual.pdf#page=4)  
+
+PAUSE n takes the same octal number as STOP n, displays it under D-PAUSE and  
+continues with the next statement. It is an ordinary statement, so DO  
+sequencing follows it at a terminal, and it cannot end the program. SENSE  
+LIGHT 0 turns the four sense lights off, and SENSE LIGHT 1 through 4 turns one  
+on. IF (SENSE LIGHT i) goes to its first label if light i is on and to its  
+second label if it is off, then leaves the light off. IF (SENSE SWITCH i) goes  
+to its first label if switch i, 1 through 6, is down and to its second label if  
+it is up. It leaves the switch unchanged. Light and switch numbers are  
+constants, and a number outside its range is a source error. Both tests are  
+transfers in a DO range. Apply D-SENSE to the initial state.  
+[Manual, console statements](https://archive.computerhistory.org/resources/text/Fortran/102649787.05.01.acc.pdf#page=20)  
 
 A DO range starts immediately after its header and ends at its labeled  
 terminal, inclusive. The first statement must be executable, and the terminal  

@@ -131,7 +131,7 @@ func bind(statements []statement) (*Program, error) {
 	switch last.Op.(type) {
 	case Stop, transferOperation:
 	default:
-		return nil, invalid(last.Position, "last executable statement must be STOP, GO TO, or arithmetic IF")
+		return nil, invalid(last.Position, "last executable statement must be STOP, GO TO, or IF")
 	}
 	if err := bindTransfers(program, destinations, labels); err != nil {
 		return nil, err

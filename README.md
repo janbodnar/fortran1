@@ -43,6 +43,20 @@ STOP shows an octal number on the 704 console, which the CLI writes to stderr.
 STOP 77777
 ```
 
+The option `--switch` puts sense switches down for the run. PAUSE writes its  
+octal number to stderr and the program continues.  
+
+```sh
+./fortran1 run --switch 1 testdata/original/console.deck
+```
+
+```text
+ ON
+ OFF
+ DOWN
+PAUSE 00123
+```
+
 ## Documentation
 
 - [20 runnable FORTRAN I examples](docs/examples.md)  

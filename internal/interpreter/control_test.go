@@ -2,6 +2,7 @@ package interpreter
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -196,6 +197,96 @@ func TestNumberedStop(t *testing.T) {
 	err := RunConfig("deck", strings.NewReader("      STOP 1"), Config{Console: failingWriter{}})
 	var diag *source.Diagnostic
 	if !errors.As(err, &diag) || diag.Kind != source.HostIO {
+		t.Fatalf("console failure = %v, want a host I/O diagnostic", err)
+	}
+}
+
+func TestSenseLights(t *testing.T) {
+	// The program prints 1 for each light that is on and 0 otherwise.
+	const show = `    1 IF (SENSE LIGHT 1) 11,12
+   11 L1=1
+      GO TO 2
+   12 L1=0
+    2 IF (SENSE LIGHT 2) 21,22
+   21 L2=1
+      GO TO 3
+   22 L2=0
+    3 IF (SENSE LIGHT 3) 31,32
+   31 L3=1
+      GO TO 4
+   32 L3=0
+    4 IF (SENSE LIGHT 4) 41,42
+   41 L4=1
+      GO TO 5
+   42 L4=0
+    5 PRINT 90,L1,L2,L3,L4
+      STOP
+   90 FORMAT(4I1)
+`
+	cases := []struct{ name, setup, want string }{
+		{"off at the start", "", "0000\n"},
+		{"independent", "      SENSE LIGHT 1\n      SENSE LIGHT 4\n", "1001\n"},
+		{"zero clears all", "      SENSE LIGHT 1\n      SENSE LIGHT 4\n      SENSE LIGHT 0\n      SENSE LIGHT 3\n", "0010\n"},
+		{"test clears its own light", "      SENSE LIGHT 2\n      SENSE LIGHT 3\n      IF (SENSE LIGHT 2) 1,1\n", "0010\n"},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := runText(t, tt.setup+show); got != tt.want {
+				t.Fatalf("lights = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSenseSwitches(t *testing.T) {
+	const deck = `      N=0
+      DO 20 I=1,2
+      IF (SENSE SWITCH %d) 10,20
+   10 N=N+1
+   20 CONTINUE
+      PRINT 90,N
+      STOP
+   90 FORMAT(I1)
+`
+	for number := 1; number <= 6; number++ {
+		for down := 1; down <= 6; down++ {
+			var printer strings.Builder
+			config := Config{Printer: &printer}
+			config.Switches[down-1] = true
+			if err := RunConfig("deck", strings.NewReader(fmt.Sprintf(deck, number)), config); err != nil {
+				t.Fatal(err)
+			}
+			// Testing twice shows that a test leaves the switch alone.
+			want := "0\n"
+			if number == down {
+				want = "2\n"
+			}
+			if printer.String() != want {
+				t.Errorf("switch %d with %d down: %q, want %q", number, down, printer.String(), want)
+			}
+		}
+	}
+}
+
+func TestPause(t *testing.T) {
+	// The first PAUSE ends a DO range, so DO sequencing follows it.
+	const deck = `      DO 10 I=1,2
+      PRINT 90,I
+   10 PAUSE 123
+      PAUSE
+      PAUSE 77777
+      STOP
+   90 FORMAT(I1)
+`
+	var both strings.Builder
+	err := RunConfig("deck", strings.NewReader(deck), Config{Printer: &both, Console: &both})
+	const want = "1\nPAUSE 00123\n2\nPAUSE 00123\nPAUSE 00000\nPAUSE 77777\n"
+	if err != nil || both.String() != want {
+		t.Fatalf("output = %q, error = %v, want %q", both.String(), err, want)
+	}
+	err = RunConfig("deck", strings.NewReader("      PAUSE 1\n      STOP"), Config{Console: failingWriter{}})
+	var diag *source.Diagnostic
+	if !errors.As(err, &diag) || diag.Kind != source.HostIO || diag.Position.Card != 1 {
 		t.Fatalf("console failure = %v, want a host I/O diagnostic", err)
 	}
 }
